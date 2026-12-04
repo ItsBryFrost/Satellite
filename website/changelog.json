@@ -1,5 +1,59 @@
 [
   {
+    "version": "0.3.2",
+    "date": "2026-12-04",
+    "changes": [
+      {
+        "title": {
+          "en": "Restart now or later",
+          "pt": "Reiniciar agora ou depois",
+          "es": "Reiniciar ahora o más tarde"
+        },
+        "text": {
+          "en": "When a driver needs a restart to start working, Satellite asks: Restart now (a 15-second countdown you can cancel) or Restart later. It never restarts your PC on its own.",
+          "pt": "Quando um driver precisa reiniciar o PC para começar a funcionar, o Satellite pergunta: Reiniciar agora (uma contagem de 15 segundos que você pode cancelar) ou Reiniciar depois. Ele nunca reinicia o PC sozinho.",
+          "es": "Cuando un driver necesita reiniciar el PC para empezar a funcionar, Satellite pregunta: Reiniciar ahora (una cuenta atrás de 15 segundos que puedes cancelar) o Reiniciar más tarde. Nunca reinicia tu PC por su cuenta."
+        }
+      },
+      {
+        "title": {
+          "en": "Respects customized Windows",
+          "pt": "Respeita Windows personalizados",
+          "es": "Respeta Windows personalizados"
+        },
+        "text": {
+          "en": "On builds like XOS, AtlasOS, ReviOS or \"Lite\" ISOs, Satellite says so and is careful: it skips devices you disabled, never turns services back on, and puts back your power plan and MSI/interrupt settings if an installer changes them. Devices with no driver are listed apart and left out of Update All.",
+          "pt": "Em versões como XOS, AtlasOS, ReviOS ou ISOs \"Lite\", o Satellite avisa e toma cuidado: ignora os dispositivos que você desativou, nunca reativa serviços e devolve seu plano de energia e os ajustes de MSI/interrupção se um instalador mudá-los. Dispositivos sem driver aparecem à parte e ficam fora do Atualizar tudo.",
+          "es": "En versiones como XOS, AtlasOS, ReviOS o ISOs \"Lite\", Satellite lo indica y tiene cuidado: omite los dispositivos que desactivaste, nunca reactiva servicios y restaura tu plan de energía y los ajustes de MSI/interrupción si un instalador los cambia. Los dispositivos sin driver se muestran aparte y quedan fuera de Actualizar todo."
+        }
+      },
+      {
+        "title": {
+          "en": "Choose your NVIDIA install",
+          "pt": "Escolha a instalação da NVIDIA",
+          "es": "Elige la instalación de NVIDIA"
+        },
+        "text": {
+          "en": "Settings has a new NVIDIA driver install option: Full package, Driver + HD Audio (no NVIDIA App or extras), or Let me choose to open NVIDIA's installer. Automatic picks the full package, or NVIDIA's installer on customized Windows.",
+          "pt": "As Configurações têm uma nova opção de instalação do driver NVIDIA: Pacote completo, Driver + HD Audio (sem o NVIDIA App nem extras) ou Quero escolher, que abre o instalador da NVIDIA. Automático usa o pacote completo, ou o instalador da NVIDIA em Windows personalizados.",
+          "es": "La Configuración tiene una nueva opción de instalación del driver NVIDIA: Paquete completo, Driver + HD Audio (sin la NVIDIA App ni extras) o Quiero elegir, que abre el instalador de NVIDIA. Automático usa el paquete completo, o el instalador de NVIDIA en Windows personalizados."
+        }
+      },
+      {
+        "title": {
+          "en": "Driver report",
+          "pt": "Relatório de drivers",
+          "es": "Reporte de drivers"
+        },
+        "text": {
+          "en": "Settings > Troubleshooting saves or copies a text report of every driver, why each update was offered, and how Windows is set up. Handy when a PC shows way too many updates: send it and we'll take a look.",
+          "pt": "Configurações > Solução de problemas salva ou copia um relatório em texto de cada driver, por que cada atualização foi oferecida e como o Windows está configurado. Útil quando um PC mostra atualizações demais: envie e a gente dá uma olhada.",
+          "es": "Configuración > Solución de problemas guarda o copia un reporte en texto de cada driver, por qué se ofreció cada actualización y cómo está configurado Windows. Útil cuando un PC muestra demasiadas actualizaciones: envíalo y le echamos un vistazo."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.1",
     "date": "2026-12-04",
     "changes": [

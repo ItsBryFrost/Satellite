@@ -22,12 +22,15 @@ public sealed class ScanViewModel : ObservableObject
             p => !_busyUpdating && p is DriverDevice { CanUpdate: true });
         UpdateAllCommand = new AsyncRelayCommand(_ => UpdateAsync(Outdated.Where(d => d.CanUpdate).ToList()),
             _ => !_busyUpdating && Outdated.Any(d => d.CanUpdate));
+        RestartNowCommand = new RelayCommand(_ => RestartNow(), _ => _restart is RestartStage.Ask or RestartStage.Later);
+        RestartLaterCommand = new RelayCommand(_ => { _restartError = null; Restart = RestartStage.Later; }, _ => _restart == RestartStage.Ask);
+        CancelRestartCommand = new RelayCommand(_ => CancelRestart(), _ => _restart == RestartStage.Counting);
 
         // Re-show every text in the new language, including each device row.
         Loc.Changed += () =>
         {
             if (State == ScanState.Results) RefreshSummary(_lastTotal, keepHeadline: true);
-            foreach (var d in Outdated.Concat(UpToDate)) d.RefreshText();
+            foreach (var d in Outdated.Concat(Missing).Concat(UpToDate)) d.RefreshText();
             OnPropertyChanged(string.Empty);
         };
     }
@@ -36,7 +39,95 @@ public sealed class ScanViewModel : ObservableObject
     public ICommand UpdateCommand { get; }
     public ICommand UpdateAllCommand { get; }
 
+    // ----- restart: after an update that needs one, the user picks Restart now or Restart later.
+
+    public enum RestartStage { None, Ask, Later, Counting }
+    private const int RestartDelay = 15;
+    private RestartStage _restart = RestartStage.None;
+    private int _restartLeft;
+    private System.Windows.Threading.DispatcherTimer? _restartTimer;
+    private Tx? _restartError;
+
+    public RestartStage Restart
+    {
+        get => _restart;
+        private set
+        {
+            _restart = value;
+            OnPropertyChanged(nameof(Restart));
+            OnPropertyChanged(nameof(ShowRestart));
+            OnPropertyChanged(nameof(RestartAsking));
+            OnPropertyChanged(nameof(RestartLater));
+            OnPropertyChanged(nameof(RestartCounting));
+            OnPropertyChanged(nameof(RestartTitle));
+            OnPropertyChanged(nameof(RestartText));
+        }
+    }
+
+    public bool ShowRestart => _restart != RestartStage.None;
+    public bool RestartAsking => _restart == RestartStage.Ask;
+    public bool RestartLater => _restart == RestartStage.Later;
+    public bool RestartCounting => _restart == RestartStage.Counting;
+
+    public string RestartTitle => _restart switch
+    {
+        RestartStage.Counting => Loc.T("Restarting in {0} s…", _restartLeft),
+        RestartStage.Later => Loc.T("Restart later"),
+        _ => Loc.T("Restart needed"),
+    };
+
+    public string RestartText => _restart switch
+    {
+        RestartStage.Counting => Loc.T("Save your work now. Click Cancel restart if you're not ready."),
+        RestartStage.Later when _restartError is not null => _restartError.ToString(),
+        RestartStage.Later => Loc.T("Okay. Your new drivers start working the next time you restart your PC."),
+        _ => Loc.T("Your new drivers start working after a restart. Save your work first, then pick when."),
+    };
+
+    public ICommand RestartNowCommand { get; }
+    public ICommand RestartLaterCommand { get; }
+    public ICommand CancelRestartCommand { get; }
+
+    private void RestartNow()
+    {
+        _restartError = null;
+        if (!DemoMode && !SystemSafety.RestartPc(RestartDelay))
+        {
+            _restartError = Tx.Of("Windows didn't start the restart. Restart from the Start menu when you're ready.");
+            Restart = RestartStage.Later;
+            return;
+        }
+        _restartLeft = RestartDelay;
+        Restart = RestartStage.Counting;
+        _restartTimer?.Stop();
+        _restartTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _restartTimer.Tick += (_, _) =>
+        {
+            _restartLeft = Math.Max(0, _restartLeft - 1);
+            OnPropertyChanged(nameof(RestartTitle));
+            if (_restartLeft > 0) return;
+            _restartTimer!.Stop();
+            if (DemoMode)
+            {
+                _restartError = Tx.Of("Demo mode: your PC would restart now. Nothing happened.");
+                Restart = RestartStage.Later;
+            }
+        };
+        _restartTimer.Start();
+    }
+
+    private void CancelRestart()
+    {
+        _restartTimer?.Stop();
+        _restartError = DemoMode || SystemSafety.CancelRestart()
+            ? null
+            : Tx.Of("Couldn't cancel the restart. Save your work now.");
+        Restart = RestartStage.Later;
+    }
+
     public ObservableCollection<DriverDevice> Outdated { get; } = new();
+    /// <summary>Devices with no driver at all. Shown apart and left out of Update All: Windows or the user may have left them out on purpose.</summary>
+    public ObservableCollection<DriverDevice> Missing { get; } = new();
     public ObservableCollection<DriverDevice> UpToDate { get; } = new();
 
     private ScanState _state = ScanState.Idle;
@@ -66,6 +157,7 @@ public sealed class ScanViewModel : ObservableObject
 
     public int OutdatedCount => Outdated.Count;
     public int UpToDateCount => UpToDate.Count;
+    public int MissingCount => Missing.Count;
     public bool ShowUpToDate => _settings.ShowUpToDateDevices;
 
     public string LastScanText => _settings.LastScan is { } t
@@ -77,6 +169,15 @@ public sealed class ScanViewModel : ObservableObject
         State = ScanState.Scanning;
         SetBanner();
         Status(Tx.Of("Mapping your hardware…"));
+
+        // Customized Windows (XOS, AtlasOS, "Lite" ISOs): say so, and be careful with what the user changed.
+        var careful = await Task.Run(() => WindowsSetup.IsCustomized);
+        if (careful)
+        {
+            SetBanner(WindowsSetup.CustomName is { } name
+                ? Tx.Of("This looks like a customized Windows ({0}). Satellite skips devices you turned off, keeps your power plan and device tuning, and lets you choose what installs.", name)
+                : Tx.Of("This looks like a customized Windows. Satellite skips devices you turned off, keeps your power plan and device tuning, and lets you choose what installs."));
+        }
 
         List<DriverDevice> devices;
         try
@@ -90,15 +191,23 @@ public sealed class ScanViewModel : ObservableObject
             return;
         }
 
-        Status(Tx.Of("Found {0} devices. Asking Windows Update for newer drivers…", devices.Count));
-        try
+        if (WindowsSetup.WindowsUpdateOff)
         {
-            var updates = await Task.Run(WindowsUpdateDrivers.Search);
-            WindowsUpdateDrivers.Match(devices, updates);
+            // Turned off on purpose: don't start it. The catalog and NVIDIA/AMD still work.
+            AddBanner(new[] { Tx.Of("Windows Update is turned off on this PC, so Satellite checked the Update Catalog and NVIDIA/AMD instead.") });
         }
-        catch (Exception ex)
+        else
         {
-            SetBanner(TxException.Of(ex), Tx.Of("Showing your installed drivers only."));
+            Status(Tx.Of("Found {0} devices. Asking Windows Update for newer drivers…", devices.Count));
+            try
+            {
+                var updates = await Task.Run(WindowsUpdateDrivers.Search);
+                WindowsUpdateDrivers.Match(devices, updates);
+            }
+            catch (Exception ex)
+            {
+                AddBanner(new[] { TxException.Of(ex), Tx.Of("Showing your installed drivers only.") });
+            }
         }
 
         if (_settings.CheckVendorDrivers)
@@ -122,10 +231,30 @@ public sealed class ScanViewModel : ObservableObject
 
         if (DemoMode) InjectDemoUpdates(devices);
 
+        // Leave alone what the user turned off on purpose.
+        var printingOff = WindowsSetup.PrintingOff;
+        var skipped = 0;
+        foreach (var d in devices)
+        {
+            Tx? reason = d.ErrorCode == 22 ? Tx.Of("Disabled")
+                : printingOff && d.Class is "PRINTER" or "PRINTQUEUE" ? Tx.Of("Printing is off")
+                : null;
+            if (reason is null) continue;
+            d.SkipReason = reason;
+            if (!d.CanUpdate) continue;
+            skipped++;
+            d.State = DeviceState.UpToDate; // the offer stays in d.Update for the driver report
+        }
+        if (skipped > 0)
+            AddBanner(new[] { Tx.Of("Skipped {0} update(s) for devices you turned off.", skipped) });
+
         Outdated.Clear();
+        Missing.Clear();
         UpToDate.Clear();
-        foreach (var d in devices.Where(d => d.CanUpdate).OrderBy(d => d.Name))
+        foreach (var d in devices.Where(d => d.CanUpdate && d.State != DeviceState.Missing).OrderBy(d => d.Name))
             Outdated.Add(d);
+        foreach (var d in devices.Where(d => d.State == DeviceState.Missing).OrderBy(d => d.Name))
+            Missing.Add(d);
         foreach (var d in devices.Where(d => !d.CanUpdate).OrderBy(d => d.ClassDisplay).ThenBy(d => d.Name))
             UpToDate.Add(d);
 
@@ -138,6 +267,12 @@ public sealed class ScanViewModel : ObservableObject
         State = ScanState.Results;
         CommandManager.InvalidateRequerySuggested();
     }
+
+    public bool HasResults => State == ScanState.Results;
+
+    /// <summary>The full driver report for the last scan (English, for troubleshooting).</summary>
+    public string DriverReportText() =>
+        DriverReport.Build(Outdated.ToList(), Missing.ToList(), UpToDate.ToList(), HeadlineEnglish, SummaryEnglish, BannerEnglish);
 
     /// <summary>--demo: pretend a few real devices have updates, to preview the UI. Nothing installs.</summary>
     public bool DemoMode { get; init; }
@@ -158,6 +293,21 @@ public sealed class ScanViewModel : ObservableObject
             };
             d.State = DeviceState.Outdated;
         }
+
+        // Preview the careful paths: one device the user disabled (gets skipped) and one without a driver.
+        var used = picks.ToHashSet();
+        if (devices.FirstOrDefault(d => !used.Contains(d) && d.Class is "HIDCLASS" or "MOUSE" or "KEYBOARD") is { } off)
+        {
+            used.Add(off);
+            off.ErrorCode = 22;
+            off.Update = new DriverUpdate { Title = "Demo update for " + off.Name, HardwareId = off.DeviceId, Date = DateTime.Today, Source = "Demo" };
+            off.State = DeviceState.Outdated;
+        }
+        if (devices.FirstOrDefault(d => !used.Contains(d) && d.Class is "SYSTEM") is { } none)
+        {
+            none.Update = new DriverUpdate { Title = "Demo driver for " + none.Name, HardwareId = none.DeviceId, Date = DateTime.Today, Source = "Demo" };
+            none.State = DeviceState.Missing;
+        }
     }
 
     private void RefreshSummary(int total, bool keepHeadline = false)
@@ -177,14 +327,24 @@ public sealed class ScanViewModel : ObservableObject
         if (_settings.CheckCatalog) list.Add(Tx.Of("Update Catalog"));
         if (_settings.CheckVendorDrivers) { list.Add(Tx.Raw("NVIDIA")); list.Add(Tx.Raw("AMD")); }
         var sources = Tx.Raw(string.Join(", ", list.Select(x => x.ToString())));
-        _summary = n == 0
+        _summary = Missing.Count > 0
+            ? Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  {2} without a driver  ·  Sources: {3}", total, UpToDate.Count, Missing.Count, sources)
+            : n == 0
             ? Tx.Of("Scanned {0} devices. Every driver is up to date.  ·  Sources: {1}", total, sources)
             : Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  Sources: {2}", total, UpToDate.Count, sources);
         OnPropertyChanged(nameof(Headline));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(OutdatedCount));
         OnPropertyChanged(nameof(UpToDateCount));
+        OnPropertyChanged(nameof(MissingCount));
     }
+
+    /// <summary>The NVIDIA install mode to use now: the setting, or on "auto" NVIDIA's installer on customized Windows.</summary>
+    private string NvidiaMode() => _settings.NvidiaInstall switch
+    {
+        "full" or "driver" or "choose" => _settings.NvidiaInstall,
+        _ => WindowsSetup.IsCustomized ? "choose" : "full",
+    };
 
     private async Task UpdateAsync(IReadOnlyList<DriverDevice> targets)
     {
@@ -192,15 +352,18 @@ public sealed class ScanViewModel : ObservableObject
 
         if (DemoMode)
         {
+            // Preview the restart choice: the display driver (or else the first one) "needs" a restart.
+            var needsRestart = targets.FirstOrDefault(t => t.Class == "DISPLAY") ?? targets[0];
             foreach (var d in targets)
             {
                 d.State = DeviceState.Updating;
                 d.Message = Tx.Of("Installing…");
                 await Task.Delay(900);
-                d.Message = Tx.Of("Updated ✓ (demo)");
+                d.Message = d == needsRestart ? Tx.Of("Installed — restart to finish") : Tx.Of("Updated ✓ (demo)");
                 d.State = DeviceState.Updated;
             }
             SetBanner(Tx.Of("Demo mode: nothing was actually installed."));
+            if (_restart != RestartStage.Counting) Restart = RestartStage.Ask;
             return;
         }
 
@@ -216,6 +379,9 @@ public sealed class ScanViewModel : ObservableObject
         _busyUpdating = true;
         CommandManager.InvalidateRequerySuggested();
         var reboot = false;
+        var pendingBefore = await Task.Run(SystemSafety.RestartPending);
+        string? keptPlan = null;
+        var keptTuning = new List<string>();
         try
         {
             foreach (var d in targets) d.State = DeviceState.Queued;
@@ -241,21 +407,47 @@ public sealed class ScanViewModel : ObservableObject
                 d.Message = Tx.Of("Installing…");
                 var update = d.Update!;
                 var progress = new Progress<Tx>(m => d.Message = m);
+
+                // Installers can switch the power plan or reset MSI mode: remember them to put back after.
+                var plan = await Task.Run(WindowsSetup.ActivePowerPlan);
+                var tuning = await Task.Run(() => DeviceTuning.Capture(d.DeviceId));
+
                 var result = update.Kind switch
                 {
                     UpdateKind.WindowsUpdate => await Task.Run(() => WindowsUpdateDrivers.Install(update)),
                     UpdateKind.Catalog => await CatalogDrivers.InstallAsync(update, d.DeviceId, progress),
-                    _ => await VendorDrivers.InstallAsync(update, d.DeviceId, progress),
+                    _ => await VendorDrivers.InstallAsync(update, d.DeviceId, progress, NvidiaMode()),
                 };
+
+                if (plan.Guid.Length > 0 && (await Task.Run(WindowsSetup.ActivePowerPlan)).Guid != plan.Guid
+                    && await Task.Run(() => WindowsSetup.SetActivePowerPlan(plan.Guid)))
+                    keptPlan = plan.Name;
+                if (await Task.Run(() => DeviceTuning.Restore(tuning)) > 0)
+                    keptTuning.Add(d.Name);
                 d.Message = result.Message;
                 d.State = result.Success ? DeviceState.Updated : DeviceState.Failed;
                 reboot |= result.RebootRequired;
+                // Some installers exit with 0 but the device still waits for a restart (Device Manager code 14).
+                if (result.Success && !result.RebootRequired && await Task.Run(() => SystemSafety.DeviceNeedsRestart(d.DeviceId)))
+                {
+                    reboot = true;
+                    d.Message = Tx.Of("Installed — restart to finish");
+                }
             }
+
+            // Or Windows itself now waits for a restart that wasn't pending before.
+            if (!reboot && !pendingBefore && targets.Any(t => t.State == DeviceState.Updated))
+                reboot = await Task.Run(SystemSafety.RestartPending);
+            if (reboot && _restart != RestartStage.Counting) Restart = RestartStage.Ask;
 
             var ok = targets.Count(t => t.State == DeviceState.Updated);
             SetBanner(reboot
-                ? Tx.Of("{0} of {1} driver(s) updated. Restart your PC to finish.", ok, targets.Count)
+                ? Tx.Of("{0} of {1} driver(s) updated. A restart finishes the install.", ok, targets.Count)
                 : Tx.Of("{0} of {1} driver(s) updated.", ok, targets.Count));
+            if (keptPlan is not null)
+                AddBanner(new[] { Tx.Of("An installer changed your power plan, so Satellite switched it back to {0}.", keptPlan) });
+            if (keptTuning.Count > 0)
+                AddBanner(new[] { Tx.Of("Kept your MSI mode and interrupt settings for {0}.", string.Join(", ", keptTuning)) });
             if (ok == targets.Count && Outdated.All(o => !o.CanUpdate))
             {
                 _headline = Tx.Of("Mission complete!");

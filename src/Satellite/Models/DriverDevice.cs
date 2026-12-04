@@ -61,7 +61,7 @@ public sealed class DriverDevice : ObservableObject
     public DateTime? DriverDate { get; init; }
     public string? DriverProvider { get; init; }
     public string? InfName { get; init; }
-    public int ErrorCode { get; init; }
+    public int ErrorCode { get; set; }
     public IReadOnlyList<string> HardwareIds { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> CompatibleIds { get; init; } = Array.Empty<string>();
 
@@ -103,6 +103,21 @@ public sealed class DriverDevice : ObservableObject
     }
 
     public bool CanUpdate => State is DeviceState.Outdated or DeviceState.Missing or DeviceState.Failed;
+
+    private Tx? _skipReason;
+    /// <summary>Why Satellite leaves this device alone (e.g. the user disabled it), shown instead of the green check.</summary>
+    public Tx? SkipReason
+    {
+        get => _skipReason;
+        set
+        {
+            if (!SetProperty(ref _skipReason, value)) return;
+            OnPropertyChanged(nameof(IsSkipped));
+            OnPropertyChanged(nameof(SkipText));
+        }
+    }
+    public bool IsSkipped => SkipReason is not null;
+    public string SkipText => SkipReason?.ToString() ?? "";
     public bool ShowStatus => !CanUpdate;
 
     public string StatusText => State switch

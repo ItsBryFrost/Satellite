@@ -13,6 +13,8 @@ public sealed class AppSettings
     public DateTime? LastScan { get; set; }
     /// <summary>"en", "pt" or "es"; null follows the Windows display language.</summary>
     public string? Language { get; set; }
+    /// <summary>How NVIDIA drivers install: "auto", "full", "driver" (driver + HD Audio) or "choose" (NVIDIA's installer).</summary>
+    public string NvidiaInstall { get; set; } = "auto";
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Satellite", "settings.json");

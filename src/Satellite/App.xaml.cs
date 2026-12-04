@@ -26,6 +26,13 @@ public partial class App : Application
         var autoInstall = e.Args.Contains("--install-update", StringComparer.OrdinalIgnoreCase);
         // --lang pt : start in that language for this run (doesn't change the saved choice).
         var lang = e.Args.SkipWhile(a => a != "--lang").Skip(1).FirstOrDefault();
+        // --custom-windows [name] : behave as on a customized Windows (careful mode), to preview it.
+        var customIdx = Array.IndexOf(e.Args, "--custom-windows");
+        if (customIdx >= 0)
+        {
+            var next = e.Args.ElementAtOrDefault(customIdx + 1);
+            Satellite.Services.WindowsSetup.Forced = next is not null && !next.StartsWith("--") ? next : "";
+        }
         var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang);
         var window = new MainWindow(vm, page);
         window.Activated += (_, _) => vm.AppUpdate.OnActivated();
@@ -36,6 +43,8 @@ public partial class App : Application
         // --report <file.txt>     : write the scan results as text once it's idle, then exit (for testing).
         var shot = e.Args.SkipWhile(a => a != "--screenshot").Skip(1).FirstOrDefault();
         var report = e.Args.SkipWhile(a => a != "--report").Skip(1).FirstOrDefault();
+        // --tall : make the window very tall before the screenshot, to capture long lists.
+        if (e.Args.Contains("--tall")) { window.MaxHeight = double.PositiveInfinity; window.Height = 2400; }
         if (shot is not null || report is not null) _ = CaptureAsync(window, vm, shot, report);
     }
 
@@ -48,9 +57,7 @@ public partial class App : Application
 
         if (report is not null)
         {
-            var lines = new List<string> { vm.Scan.Headline, vm.Scan.Summary, vm.Scan.Banner, "" };
-            lines.AddRange(vm.Scan.Outdated.Select(d =>
-                $"{d.Name} | {d.CurrentText} -> {d.NewDateText} | {d.Update?.SourceText} | {d.DeviceId}"));
+            var lines = new List<string> { vm.Scan.DriverReportText() };
             await vm.Report.EnsureLoadedAsync();
             lines.Add("");
             lines.Add("---- report preview ----");

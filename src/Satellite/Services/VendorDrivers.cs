@@ -314,8 +314,17 @@ public static class VendorDrivers
     public static string DownloadFolder => Path.Combine(SystemSafety.DataFolder, "Downloads");
 
     /// <summary>Downloads the vendor installer and runs it. Reports progress text.</summary>
-    public static async Task<InstallResult> InstallAsync(DriverUpdate update, string deviceId, IProgress<Tx> progress)
+    /// <param name="nvidiaMode">"full" (NVIDIA's default package), "driver" (display driver + HD Audio only)
+    /// or "choose" (open NVIDIA's installer so the user picks the components).</param>
+    public static async Task<InstallResult> InstallAsync(DriverUpdate update, string deviceId, IProgress<Tx> progress,
+        string nvidiaMode = "full")
     {
+        var nvidia = update.Kind == UpdateKind.Nvidia;
+        var interactive = update.Interactive || (nvidia && nvidiaMode == "choose");
+        // NVIDIA's package passes these to its setup: -s silent, then the components to install.
+        var args = interactive ? ""
+            : nvidia && nvidiaMode == "driver" ? "-s -noreboot Display.Driver HDAudio.Driver"
+            : update.InstallArgs ?? "";
         if (update.DownloadUrl is null) return new(false, false, Tx.Of("No download link."));
 
         Directory.CreateDirectory(DownloadFolder);
@@ -351,15 +360,15 @@ public static class VendorDrivers
             if (!await Task.Run(() => SignedBy(path, signer)))
                 return new(false, false, Tx.Of("Download isn't signed by the vendor. Not installed."));
 
-            progress.Report(update.Interactive ? Tx.Of("Follow the installer…") : Tx.Of("Installing…"));
-            using var p = Process.Start(new ProcessStartInfo(path, update.Interactive ? "" : update.InstallArgs ?? "")
+            progress.Report(interactive ? Tx.Of("Follow the installer…") : Tx.Of("Installing…"));
+            using var p = Process.Start(new ProcessStartInfo(path, args)
             {
                 UseShellExecute = true,
                 WorkingDirectory = DownloadFolder,
             })!;
             await p.WaitForExitAsync();
             var reboot = p.ExitCode == 3010;
-            if (p.ExitCode is not (0 or 3010) && !update.Interactive)
+            if (p.ExitCode is not (0 or 3010) && !interactive)
                 return new(false, false, Tx.Of("Installer exited with code {0}.", p.ExitCode));
 
             // Trust what's actually installed now, not the installer's exit code.

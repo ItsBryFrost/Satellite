@@ -40,6 +40,66 @@ public static class SystemSafety
         }
     }
 
+    // ----- restart
+
+    /// <summary>Windows itself says a restart is pending (component servicing or Windows Update).</summary>
+    public static bool RestartPending()
+    {
+        foreach (var path in new[]
+                 {
+                     @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending",
+                     @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired",
+                 })
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(path);
+            if (key is not null) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The device reports "restart needed" (Device Manager code 14) after its driver changed.</summary>
+    public static bool DeviceNeedsRestart(string deviceId)
+    {
+        try
+        {
+            var id = deviceId.Replace("\\", "\\\\").Replace("'", "\\'");
+            using var search = new ManagementObjectSearcher(
+                $"SELECT ConfigManagerErrorCode FROM Win32_PnPEntity WHERE DeviceID='{id}'");
+            foreach (var o in search.Get())
+                using (o)
+                    if (o["ConfigManagerErrorCode"] is uint code && code == 14) return true;
+        }
+        catch { /* WMI unavailable: rely on the installer's answer */ }
+        return false;
+    }
+
+    /// <summary>Asks Windows to restart in a few seconds. Returns false when Windows refused.</summary>
+    public static bool RestartPc(int seconds)
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("shutdown.exe",
+                $"/r /t {seconds} /c \"Satellite is restarting your PC to finish driver updates.\"")
+            { UseShellExecute = false, CreateNoWindow = true })!;
+            p.WaitForExit(10000);
+            return p.ExitCode == 0;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Cancels a restart started by <see cref="RestartPc"/>.</summary>
+    public static bool CancelRestart()
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("shutdown.exe", "/a")
+            { UseShellExecute = false, CreateNoWindow = true })!;
+            p.WaitForExit(10000);
+            return p.ExitCode == 0;
+        }
+        catch { return false; }
+    }
+
     /// <summary>Creates a System Restore point. Returns null on success, else an error message.</summary>
     public static Tx? CreateRestorePoint(string description)
     {

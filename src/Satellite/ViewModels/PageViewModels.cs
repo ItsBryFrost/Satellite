@@ -20,7 +20,7 @@ public sealed class MainViewModel : ObservableObject
         Scan = new ScanViewModel(Settings) { DemoMode = demo };
         Hardware = new HardwareViewModel();
         Tools = new ToolsViewModel(Settings);
-        SettingsPage = new SettingsViewModel(Settings, AppUpdate);
+        SettingsPage = new SettingsViewModel(Settings, AppUpdate, Scan);
         About = new AboutViewModel();
         Report = new ReportViewModel(Scan);
         _current = Scan;
@@ -153,11 +153,71 @@ public sealed class ToolsViewModel : ObservableObject
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly AppSettings _s;
-    public SettingsViewModel(AppSettings s, AppUpdateViewModel appUpdate)
+    private readonly ScanViewModel _scan;
+
+    public SettingsViewModel(AppSettings s, AppUpdateViewModel appUpdate, ScanViewModel scan)
     {
         _s = s;
+        _scan = scan;
         AppUpdate = appUpdate;
+        SaveReportCommand = new RelayCommand(_ => SaveReport(), _ => _scan.HasResults);
+        CopyReportCommand = new RelayCommand(_ => CopyReport(), _ => _scan.HasResults);
         Loc.Changed += () => OnPropertyChanged(string.Empty);
+        _scan.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ScanViewModel.State)) return;
+            OnPropertyChanged(nameof(ReportHint));
+            CommandManager.InvalidateRequerySuggested();
+        };
+    }
+
+    // ----- driver report (troubleshooting)
+    public ICommand SaveReportCommand { get; }
+    public ICommand CopyReportCommand { get; }
+
+    private Tx? _reportStatus;
+    public string ReportStatus => _reportStatus?.ToString() ?? "";
+    private void ReportSay(Tx? t) { _reportStatus = t; OnPropertyChanged(nameof(ReportStatus)); }
+
+    public string ReportHint => Loc.T(_scan.HasResults
+        ? "Every driver Satellite found, why each update was offered, and how Windows is set up. Share it when the results look wrong."
+        : "Run a scan first. The report lists every driver Satellite found and why each update was offered.");
+
+    private void SaveReport()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"Satellite driver report {DateTime.Now:yyyy-MM-dd}.txt",
+            DefaultExt = ".txt",
+            Filter = "Text file (*.txt)|*.txt",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, _scan.DriverReportText());
+            ReportSay(Tx.Of("Saved {0}.", Path.GetFileName(dialog.FileName)));
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{dialog.FileName}\"");
+        }
+        catch (Exception ex)
+        {
+            ReportSay(Tx.Of("Couldn't save the report: {0}", ex.Message));
+        }
+    }
+
+    private void CopyReport()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            try
+            {
+                Clipboard.SetText(_scan.DriverReportText());
+                ReportSay(Tx.Of("Report copied. Paste it in a message, an email or a GitHub issue."));
+                return;
+            }
+            catch { Thread.Sleep(80); }
+        }
+        ReportSay(Tx.Of("Couldn't use the clipboard. Try again."));
     }
 
     public AppUpdateViewModel AppUpdate { get; }
@@ -185,6 +245,33 @@ public sealed class SettingsViewModel : ObservableObject
         get => _s.CheckVendorDrivers;
         set { _s.CheckVendorDrivers = value; _s.Save(); OnPropertyChanged(); }
     }
+
+    // ----- NVIDIA install mode
+    private void SetNvidia(string mode)
+    {
+        if (_s.NvidiaInstall == mode) return;
+        _s.NvidiaInstall = mode;
+        _s.Save();
+        OnPropertyChanged(nameof(NvidiaAuto));
+        OnPropertyChanged(nameof(NvidiaFull));
+        OnPropertyChanged(nameof(NvidiaDriver));
+        OnPropertyChanged(nameof(NvidiaChoose));
+        OnPropertyChanged(nameof(NvidiaHint));
+    }
+    public bool NvidiaAuto { get => _s.NvidiaInstall is not ("full" or "driver" or "choose"); set { if (value) SetNvidia("auto"); } }
+    public bool NvidiaFull { get => _s.NvidiaInstall == "full"; set { if (value) SetNvidia("full"); } }
+    public bool NvidiaDriver { get => _s.NvidiaInstall == "driver"; set { if (value) SetNvidia("driver"); } }
+    public bool NvidiaChoose { get => _s.NvidiaInstall == "choose"; set { if (value) SetNvidia("choose"); } }
+
+    public string NvidiaHint => Loc.T(_s.NvidiaInstall switch
+    {
+        "full" => "Installs NVIDIA's full package silently: driver, HD Audio, PhysX and the NVIDIA App.",
+        "driver" => "Installs only the display driver and HD Audio, silently. Leaves out the NVIDIA App and extras.",
+        "choose" => "Opens NVIDIA's installer so you pick the components (choose Custom).",
+        _ => WindowsSetup.IsCustomized
+            ? "This PC runs a customized Windows, so NVIDIA's installer opens and you pick the components."
+            : "Installs NVIDIA's full package. On customized Windows, NVIDIA's installer opens instead.",
+    });
 
     public bool ShowUpToDateDevices
     {

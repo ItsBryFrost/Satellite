@@ -149,7 +149,7 @@ public sealed class ReportViewModel : ObservableObject
             b.AppendLine("### Last scan");
             b.AppendLine($"- {_scan.HeadlineEnglish} · {_scan.SummaryEnglish}");
             if (!string.IsNullOrWhiteSpace(_scan.BannerEnglish)) b.AppendLine($"- Message: {_scan.BannerEnglish}");
-            var rows = _scan.Outdated.ToList();
+            var rows = _scan.Outdated.Concat(_scan.Missing).ToList();
             // Failed and updated rows first: they're the ones a bug report is usually about.
             rows = rows.OrderBy(d => d.State switch { DeviceState.Failed => 0, DeviceState.Updated => 1, _ => 2 }).ToList();
             var shown = trimScan ? rows.Take(6).ToList() : rows;
