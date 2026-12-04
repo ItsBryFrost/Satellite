@@ -6,6 +6,7 @@ using System.Management;
 using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
+using Satellite.Infrastructure;
 using Satellite.Models;
 
 namespace Satellite.Services;
@@ -46,9 +47,9 @@ public static class CatalogDrivers
     // ------------------------------------------------------------------ check
 
     /// <summary>Looks up every device that has no offer yet. Returns warnings for lookups that failed.</summary>
-    public static async Task<List<string>> CheckAsync(List<DriverDevice> devices, IProgress<string>? progress = null)
+    public static async Task<List<Tx>> CheckAsync(List<DriverDevice> devices, IProgress<Tx>? progress = null)
     {
-        var warnings = new ConcurrentBag<string>();
+        var warnings = new ConcurrentBag<Tx>();
         var build = Environment.OSVersion.Version.Build;
 
         var targets = devices
@@ -74,13 +75,13 @@ public static class CatalogDrivers
             {
                 gate.Release();
                 var n = Interlocked.Increment(ref done);
-                progress?.Report($"Searching the Microsoft Update Catalogâ€¦ {n} of {terms.Count}");
+                progress?.Report(Tx.Of("Searching the Microsoft Update Catalog… {0} of {1}", n, terms.Count));
             }
         }));
 
         if (failures > 0 && failures == terms.Count)
         {
-            warnings.Add("Couldn't reach the Microsoft Update Catalog.");
+            warnings.Add(Tx.Of("Couldn't reach the Microsoft Update Catalog."));
             return warnings.ToList();
         }
 
@@ -135,7 +136,7 @@ public static class CatalogDrivers
         }));
 
         if (failures > 0)
-            warnings.Add($"{failures} of {terms.Count} catalog searches failed, so some updates may be missing.");
+            warnings.Add(Tx.Of("{0} of {1} catalog searches failed, so some updates may be missing.", failures, terms.Count));
         return warnings.ToList();
     }
 
@@ -253,16 +254,16 @@ public static class CatalogDrivers
 
     // ------------------------------------------------------------------ install
 
-    public static async Task<InstallResult> InstallAsync(DriverUpdate update, string deviceId, IProgress<string> progress)
+    public static async Task<InstallResult> InstallAsync(DriverUpdate update, string deviceId, IProgress<Tx> progress)
     {
         var id = update.CatalogId ?? throw new InvalidOperationException("No catalog update ID.");
         var work = Path.Combine(VendorDrivers.DownloadFolder, "catalog-" + id);
         var cab = work + ".cab";
         try
         {
-            progress.Report("Finding downloadâ€¦");
+            progress.Report(Tx.Of("Finding download…"));
             var url = await DownloadUrlAsync(id);
-            if (url is null) return new(false, false, "The catalog has no download for this driver.");
+            if (url is null) return new(false, false, Tx.Of("The catalog has no download for this driver."));
 
             Directory.CreateDirectory(VendorDrivers.DownloadFolder);
             using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
@@ -279,37 +280,37 @@ public static class CatalogDrivers
                     await dst.WriteAsync(buf.AsMemory(0, n));
                     got += n;
                     var pct = total > 0 ? (int)(got * 100 / total) : -1;
-                    if (pct != last && pct >= 0) { last = pct; progress.Report($"Downloading {pct}%"); }
+                    if (pct != last && pct >= 0) { last = pct; progress.Report(Tx.Of("Downloading {0}%", pct)); }
                 }
             }
 
-            progress.Report("Checking signatureâ€¦");
+            progress.Report(Tx.Of("Checking signature…"));
             if (!await Task.Run(() => VendorDrivers.SignedBy(cab, "Microsoft Windows Hardware Compatibility Publisher", "Microsoft Corporation", "Microsoft Windows")))
-                return new(false, false, "Download isn't signed by Microsoft. Skipped.");
+                return new(false, false, Tx.Of("Download isn't signed by Microsoft. Skipped."));
 
-            progress.Report("Installingâ€¦");
+            progress.Report(Tx.Of("Installing…"));
             if (Directory.Exists(work)) Directory.Delete(work, true);
             Directory.CreateDirectory(work);
             var (expandCode, _) = await RunAsync("expand.exe", $"\"{cab}\" -F:* \"{work}\"");
             if (expandCode != 0 || !Directory.EnumerateFiles(work, "*.inf", SearchOption.AllDirectories).Any())
-                return new(false, false, "Couldn't unpack the driver.");
+                return new(false, false, Tx.Of("Couldn't unpack the driver."));
 
             var (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(work, "*.inf")}\" /subdirs /install");
             var reboot = code == 3010 || output.Contains("reboot", StringComparison.OrdinalIgnoreCase) && output.Contains("required", StringComparison.OrdinalIgnoreCase);
             if (code is not (0 or 3010 or 259))
-                return new(false, false, $"Windows didn't accept the driver (pnputil {code}).");
+                return new(false, false, Tx.Of("Windows didn't accept the driver (pnputil {0}).", code));
 
-            progress.Report("Verifyingâ€¦");
+            progress.Report(Tx.Of("Verifying…"));
             var now = InstalledVersion(deviceId);
             if (now is not null && update.Version is not null && VendorDrivers.Compare(now, update.Version) >= 0)
-                return new(true, reboot, $"Updated to {now} âœ“");
+                return new(true, reboot, Tx.Of("Updated to {0} ✓", now));
             if (reboot)
-                return new(true, true, "Installed â€” restart to finish");
-            return new(false, false, $"Windows kept {now ?? "the current driver"}.");
+                return new(true, true, Tx.Of("Installed — restart to finish"));
+            return new(false, false, now is null ? Tx.Of("Windows kept the current driver.") : Tx.Of("Windows kept {0}.", now));
         }
         catch (Exception ex)
         {
-            return new(false, false, ex.Message);
+            return new(false, false, Tx.Raw(ex.Message));
         }
         finally
         {

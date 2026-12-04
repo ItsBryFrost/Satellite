@@ -9,16 +9,28 @@ namespace Satellite.ViewModels;
 
 public sealed class MainViewModel : ObservableObject
 {
-    public MainViewModel(bool autoScan, bool demo = false, string? fakeUpdate = null, bool justUpdated = false, bool autoInstall = false)
+    public MainViewModel(bool autoScan, bool demo = false, string? fakeUpdate = null, bool justUpdated = false,
+        bool autoInstall = false, string? language = null)
     {
-        AppUpdate = new AppUpdateViewModel(fakeUpdate, justUpdated, autoInstall);
         Settings = AppSettings.Load();
+        // Language first, so every page starts in it.
+        Loc.Set(language ?? Settings.Language ?? Loc.SystemDefault());
+        Languages = Loc.Languages.Select(l => new LanguageOption(l, SetLanguage)).ToList();
+        AppUpdate = new AppUpdateViewModel(fakeUpdate, justUpdated, autoInstall);
         Scan = new ScanViewModel(Settings) { DemoMode = demo };
         Hardware = new HardwareViewModel();
         Tools = new ToolsViewModel(Settings);
-        SettingsPage = new SettingsViewModel(Settings);
+        SettingsPage = new SettingsViewModel(Settings, AppUpdate);
         About = new AboutViewModel();
+        Report = new ReportViewModel(Scan);
         _current = Scan;
+        Loc.Changed += () =>
+        {
+            OnPropertyChanged(nameof(AdminText));
+            OnPropertyChanged(nameof(LanguageCode));
+            OnPropertyChanged(nameof(LanguageShort));
+            foreach (var l in Languages) l.Refresh();
+        };
         if (autoScan) _ = Scan.ScanAsync();
     }
 
@@ -29,11 +41,43 @@ public sealed class MainViewModel : ObservableObject
     public ToolsViewModel Tools { get; }
     public SettingsViewModel SettingsPage { get; }
     public AboutViewModel About { get; }
+    public ReportViewModel Report { get; }
 
     private object _current;
     public object CurrentPage { get => _current; set => SetProperty(ref _current, value); }
 
-    public string AdminText => SystemSafety.IsAdmin ? "Running as administrator" : "Standard mode";
+    // ----- language picker
+    public List<LanguageOption> Languages { get; }
+    public string LanguageCode => Loc.Current;
+    public string LanguageShort => Loc.Languages.First(l => l.Code == Loc.Current).Short;
+
+    private void SetLanguage(string code)
+    {
+        if (code == Loc.Current) return;
+        Settings.Language = code;
+        Settings.Save();
+        Loc.Set(code);
+    }
+
+    public string AdminText => Loc.T(SystemSafety.IsAdmin ? "Running as administrator" : "Standard mode");
+}
+
+/// <summary>One row of the language menu.</summary>
+public sealed class LanguageOption : ObservableObject
+{
+    public LanguageOption(Loc.Language lang, Action<string> select)
+    {
+        Code = lang.Code;
+        Name = lang.Name;
+        SelectCommand = new RelayCommand(_ => select(Code));
+    }
+
+    public string Code { get; }
+    /// <summary>Each language is named in itself, like the website.</summary>
+    public string Name { get; }
+    public bool IsCurrent => Loc.Current == Code;
+    public ICommand SelectCommand { get; }
+    public void Refresh() => OnPropertyChanged(nameof(IsCurrent));
 }
 
 public sealed class HardwareViewModel : ObservableObject
@@ -59,6 +103,7 @@ public sealed class ToolsViewModel : ObservableObject
 {
     public ToolsViewModel(AppSettings settings)
     {
+        Loc.Changed += () => OnPropertyChanged(nameof(Message));
         Cards = new()
         {
             new("", "Create Restore Point",
@@ -88,26 +133,34 @@ public sealed class ToolsViewModel : ObservableObject
 
     public List<ToolCard> Cards { get; }
 
-    private string _message = "";
-    public string Message { get => _message; private set => SetProperty(ref _message, value); }
+    private Tx? _message;
+    public string Message => _message?.ToString() ?? "";
+    private void Say(Tx? text) { _message = text; OnPropertyChanged(nameof(Message)); }
 
     private async Task CreateRestorePointAsync()
     {
         if (!SystemSafety.IsAdmin)
         {
-            Message = "Creating a restore point needs administrator rights. Restart Satellite as administrator.";
+            Say(Tx.Of("Creating a restore point needs administrator rights. Restart Satellite as administrator."));
             return;
         }
-        Message = "Creating restore point…";
+        Say(Tx.Of("Creating restore point…"));
         var err = await Task.Run(() => SystemSafety.CreateRestorePoint("Satellite: manual checkpoint"));
-        Message = err ?? "Restore point created. (Windows allows one every 24 hours.)";
+        Say(err ?? Tx.Of("Restore point created. (Windows allows one every 24 hours.)"));
     }
 }
 
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly AppSettings _s;
-    public SettingsViewModel(AppSettings s) => _s = s;
+    public SettingsViewModel(AppSettings s, AppUpdateViewModel appUpdate)
+    {
+        _s = s;
+        AppUpdate = appUpdate;
+        Loc.Changed += () => OnPropertyChanged(string.Empty);
+    }
+
+    public AppUpdateViewModel AppUpdate { get; }
 
     public bool CreateRestorePoint
     {
@@ -142,16 +195,18 @@ public sealed class SettingsViewModel : ObservableObject
     public ICommand RestartAdminCommand { get; } = new RelayCommand(_ => SystemSafety.RestartAsAdmin(),
         _ => !SystemSafety.IsAdmin);
 
-    public string AdminStatus => SystemSafety.IsAdmin
+    public string AdminStatus => Loc.T(SystemSafety.IsAdmin
         ? "Satellite is running as administrator and can install drivers."
-        : "Satellite is running in standard mode. Scanning works; installing asks for admin.";
+        : "Satellite is running in standard mode. Scanning works; installing asks for admin.");
 }
 
-public sealed class AboutViewModel
+public sealed class AboutViewModel : ObservableObject
 {
+    public AboutViewModel() => Loc.Changed += () => OnPropertyChanged(nameof(Version));
+
     public const string RepoUrl = "https://github.com/ItsBryFrost/Satellite";
 
-    public string Version => "Version " + (typeof(AboutViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.1.0");
+    public string Version => Loc.T("Version {0}", AppUpdater.CurrentVersion);
     public ICommand OpenRepoCommand { get; } = new RelayCommand(_ => SystemSafety.Open(RepoUrl));
     public ICommand OpenLicenseCommand { get; } = new RelayCommand(_ => SystemSafety.Open("https://www.gnu.org/licenses/gpl-3.0.html"));
 }

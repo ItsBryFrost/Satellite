@@ -47,7 +47,7 @@ public sealed class DriverUpdate
         _ => $"{Math.Max(1, SizeBytes / 1024m):0} KB",
     };
     private string ShortSource => Kind == UpdateKind.Catalog ? "Microsoft" : Source;
-    public string SourceText => string.IsNullOrEmpty(SizeText) ? "via " + ShortSource : $"via {ShortSource}  ·  {SizeText}";
+    public string SourceText => string.IsNullOrEmpty(SizeText) ? Loc.T("via {0}", ShortSource) : Loc.T("via {0}", ShortSource) + "  ·  " + SizeText;
 }
 
 /// <summary>A hardware device and its installed driver.</summary>
@@ -79,7 +79,7 @@ public sealed class DriverDevice : ObservableObject
 
     /// <summary>What "Current" shows: vendor version when the update is versioned, else the driver date.</summary>
     public string CurrentText => Update?.Version is not null
-        ? Update.InstalledVersion ?? "Not installed"
+        ? Update.InstalledVersion ?? Loc.T("Not installed")
         : CurrentDateText;
 
     private DeviceState _state = DeviceState.UpToDate;
@@ -95,8 +95,8 @@ public sealed class DriverDevice : ObservableObject
         }
     }
 
-    private string? _message;
-    public string? Message
+    private Tx? _message;
+    public Tx? Message
     {
         get => _message;
         set { if (SetProperty(ref _message, value)) OnPropertyChanged(nameof(StatusText)); }
@@ -107,19 +107,22 @@ public sealed class DriverDevice : ObservableObject
 
     public string StatusText => State switch
     {
-        DeviceState.Queued => "Waiting…",
-        DeviceState.Updating => Message ?? "Updating…",
-        DeviceState.Updated => Message ?? "Updated ✓",
-        DeviceState.Failed => "Failed",
+        DeviceState.Queued => Loc.T("Waiting…"),
+        DeviceState.Updating => Message?.ToString() ?? Loc.T("Updating…"),
+        DeviceState.Updated => Message?.ToString() ?? Loc.T("Updated ✓"),
+        DeviceState.Failed => Loc.T("Failed"),
         _ => "",
     };
 
-    public string CurrentDateText => DriverDate?.ToString("yyyy-MM-dd") ?? "No driver";
+    public string CurrentDateText => DriverDate?.ToString("yyyy-MM-dd") ?? Loc.T("No driver");
     public string NewDateText => Update?.NewText ?? "—";
     public string VersionText => string.IsNullOrEmpty(DriverVersion) ? "" : "v" + DriverVersion;
-    public string ClassDisplay => DeviceClasses.Display(Class);
+    public string ClassDisplay => Loc.T(DeviceClasses.Display(Class));
     public string Icon => DeviceClasses.Icon(Class);
     public string Subtitle => string.IsNullOrWhiteSpace(Manufacturer) ? ClassDisplay : $"{ClassDisplay}  ·  {Manufacturer}";
+
+    /// <summary>Re-reads every text after a language switch.</summary>
+    public void RefreshText() => OnPropertyChanged(string.Empty);
 }
 
 /// <summary>Friendly names and Segoe Fluent icon glyphs for Windows device classes.</summary>

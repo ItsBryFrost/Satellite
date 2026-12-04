@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using Satellite.Infrastructure;
 using Satellite.Models;
 
 namespace Satellite.Services;
@@ -32,9 +33,9 @@ public static class VendorDrivers
     }
 
     /// <summary>Runs every vendor check that applies to this PC. Returns warnings for checks that failed.</summary>
-    public static async Task<List<string>> CheckAsync(List<DriverDevice> devices)
+    public static async Task<List<Tx>> CheckAsync(List<DriverDevice> devices)
     {
-        var warnings = new List<string>();
+        var warnings = new List<Tx>();
 
         foreach (var gpu in devices.Where(d => d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase)))
         {
@@ -45,7 +46,7 @@ public static class VendorDrivers
             }
             catch (Exception ex)
             {
-                warnings.Add($"Couldn't check {gpu.Name}: {ex.Message}");
+                warnings.Add(Tx.Of("Couldn't check {0}: {1}", gpu.Name, ex.Message));
             }
         }
 
@@ -56,7 +57,7 @@ public static class VendorDrivers
         }
         catch (Exception ex)
         {
-            warnings.Add("Couldn't check AMD chipset drivers: " + ex.Message);
+            warnings.Add(Tx.Of("Couldn't check AMD chipset drivers: {0}", ex.Message));
         }
 
         return warnings;
@@ -313,9 +314,9 @@ public static class VendorDrivers
     public static string DownloadFolder => Path.Combine(SystemSafety.DataFolder, "Downloads");
 
     /// <summary>Downloads the vendor installer and runs it. Reports progress text.</summary>
-    public static async Task<InstallResult> InstallAsync(DriverUpdate update, string deviceId, IProgress<string> progress)
+    public static async Task<InstallResult> InstallAsync(DriverUpdate update, string deviceId, IProgress<Tx> progress)
     {
-        if (update.DownloadUrl is null) return new(false, false, "No download link.");
+        if (update.DownloadUrl is null) return new(false, false, Tx.Of("No download link."));
 
         Directory.CreateDirectory(DownloadFolder);
         var fileName = Path.GetFileName(new Uri(update.DownloadUrl).LocalPath);
@@ -342,15 +343,15 @@ public static class VendorDrivers
                     await dst.WriteAsync(buffer.AsMemory(0, read));
                     done += read;
                     var pct = total > 0 ? (int)(done * 100 / total) : -1;
-                    if (pct != lastPct) { lastPct = pct; progress.Report(pct >= 0 ? $"Downloading {pct}%" : "Downloading…"); }
+                    if (pct != lastPct) { lastPct = pct; progress.Report(pct >= 0 ? Tx.Of("Downloading {0}%", pct) : Tx.Of("Downloading…")); }
                 }
             }
 
             var signer = update.Kind == UpdateKind.Nvidia ? "NVIDIA Corporation" : "Advanced Micro Devices";
             if (!await Task.Run(() => SignedBy(path, signer)))
-                return new(false, false, "Download isn't signed by the vendor. Not installed.");
+                return new(false, false, Tx.Of("Download isn't signed by the vendor. Not installed."));
 
-            progress.Report(update.Interactive ? "Follow the installer…" : "Installing…");
+            progress.Report(update.Interactive ? Tx.Of("Follow the installer…") : Tx.Of("Installing…"));
             using var p = Process.Start(new ProcessStartInfo(path, update.Interactive ? "" : update.InstallArgs ?? "")
             {
                 UseShellExecute = true,
@@ -359,20 +360,20 @@ public static class VendorDrivers
             await p.WaitForExitAsync();
             var reboot = p.ExitCode == 3010;
             if (p.ExitCode is not (0 or 3010) && !update.Interactive)
-                return new(false, false, $"Installer exited with code {p.ExitCode}.");
+                return new(false, false, Tx.Of("Installer exited with code {0}.", p.ExitCode));
 
             // Trust what's actually installed now, not the installer's exit code.
-            progress.Report("Verifying…");
+            progress.Report(Tx.Of("Verifying…"));
             var now = await Task.Run(() => InstalledVersionNow(update, deviceId));
             if (now is not null && update.Version is not null && Compare(now, update.Version) >= 0)
-                return new(true, reboot, reboot ? $"Updated to {now} — restart needed" : $"Updated to {now} ✓");
+                return new(true, reboot, reboot ? Tx.Of("Updated to {0} — restart needed", now) : Tx.Of("Updated to {0} ✓", now));
             if (now is null)
-                return new(true, true, "Installed — restart to finish");
-            return new(false, false, $"Still on {now}. Installer cancelled?");
+                return new(true, true, Tx.Of("Installed — restart to finish"));
+            return new(false, false, Tx.Of("Still on {0}. Installer cancelled?", now));
         }
         catch (Exception ex)
         {
-            return new(false, false, ex.Message);
+            return new(false, false, Tx.Raw(ex.Message));
         }
         finally
         {

@@ -12,7 +12,7 @@
     <Product>Satellite Driver Updater</Product>
     <Description>Free and open-source driver updater for Windows.</Description>
     <Copyright>Licensed under GPL-3.0</Copyright>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <ApplicationIcon>Assets\Satellite.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <Resource Include="Assets\Satellite.ico" />
+    <!-- Translations: Loc reads Satellite.Assets.Lang.{code}.json -->
+    <EmbeddedResource Include="Assets\Lang\*.json" LogicalName="Satellite.Assets.Lang.%(Filename).json" />
   </ItemGroup>
 
 </Project>

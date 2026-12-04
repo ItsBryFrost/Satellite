@@ -1,6 +1,7 @@
 <Window x:Class="Satellite.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:Satellite.Infrastructure"
         xmlns:c="clr-namespace:Satellite.Controls"
         Title="Satellite Driver Updater"
         Icon="Assets/Satellite.ico"
@@ -31,7 +32,7 @@
                         <c:SatelliteLogo Width="46" Height="46" />
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="Satellite" FontSize="24" FontWeight="Black" Foreground="{StaticResource BlueBrush}" />
-                            <TextBlock Text="DRIVER UPDATER" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="1,-2,0,0" />
+                            <TextBlock Text="{l:T 'DRIVER UPDATER'}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="1,-2,0,0" />
                         </StackPanel>
                     </StackPanel>
 
@@ -80,9 +81,9 @@
                                              Visibility="{Binding Busy, Converter={StaticResource BoolVis}}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
                                             Visibility="{Binding ShowButtons, Converter={StaticResource BoolVis}}">
-                                    <Button Style="{StaticResource PrimaryButton}" Content="Update now" Padding="16,8" FontSize="13"
+                                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T 'Update now'}" Padding="16,8" FontSize="13"
                                             Command="{Binding UpdateCommand}" />
-                                    <Button Content="Later" Command="{Binding LaterCommand}" Margin="12,0,0,0" Cursor="Hand"
+                                    <Button Content="{l:T 'Later'}" Command="{Binding LaterCommand}" Margin="12,0,0,0" Cursor="Hand"
                                             Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" FontSize="13"
                                             VerticalAlignment="Center">
                                         <Button.Template>
@@ -100,22 +101,103 @@
                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0"
                                       Data="M5,0 Q5,5 10,5 Q5,5 5,10 Q5,5 0,5 Q5,5 5,0 Z" />
                                 <StackPanel>
-                                    <TextBlock Text="100% FREE" FontWeight="Black" FontSize="15" Foreground="{StaticResource GreenBrush}" />
-                                    <TextBlock Text="Open source. No paywalls, no ads, no limits — ever." TextWrapping="Wrap"
+                                    <TextBlock Text="{l:T '100% FREE'}" FontWeight="Black" FontSize="15" Foreground="{StaticResource GreenBrush}" />
+                                    <TextBlock Text="{l:T 'Open source. No paywalls, no ads, no limits — ever.'}" TextWrapping="Wrap"
                                                FontSize="12" Foreground="{StaticResource WhiteBrush}" Opacity="0.9" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <TextBlock Text="{Binding AdminText}" Style="{StaticResource Muted}" FontSize="11" Margin="4,12,0,0" />
+                        <Grid Margin="4,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding AdminText}" Style="{StaticResource Muted}" FontSize="11"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+
+                            <!-- language picker: flag + code, opens a small menu above -->
+                            <Button x:Name="LangButton" Grid.Column="1" Click="LangButton_Click" Cursor="Hand"
+                                    ToolTip="{l:T 'Language'}" AutomationProperties.Name="{l:T 'Language'}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource LineBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="8,5">
+                                            <StackPanel Orientation="Horizontal">
+                                                <c:Flag Code="{Binding LanguageCode}" />
+                                                <TextBlock Text="{Binding LanguageShort}" FontSize="11" FontWeight="Bold"
+                                                           Margin="6,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="8"
+                                                           Margin="5,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlueBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <Popup x:Name="LangPopup" PlacementTarget="{Binding ElementName=LangButton}" Placement="Top"
+                                   HorizontalOffset="-70" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="True"
+                                   PopupAnimation="Fade" Closed="LangPopup_Closed">
+                                <Border Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                        CornerRadius="12" Padding="6" Margin="8" MinWidth="160">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" Color="#0B1B4D" />
+                                    </Border.Effect>
+                                    <ItemsControl ItemsSource="{Binding Languages}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding SelectCommand}" Click="LangItem_Click" Cursor="Hand"
+                                                        AutomationProperties.Name="{Binding Name}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="10,8">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <c:Flag Code="{Binding Code}" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" Margin="10,0,12,0"
+                                                                               VerticalAlignment="Center" />
+                                                                    <TextBlock x:Name="Check" Grid.Column="2" Text="&#xE73E;" FontSize="12"
+                                                                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                                               Foreground="{StaticResource BlueBrush}" VerticalAlignment="Center"
+                                                                               Visibility="Hidden" />
+                                                                </Grid>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                                </Trigger>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Popup>
+                        </Grid>
                     </StackPanel>
 
                     <!-- nav -->
                     <StackPanel>
-                        <RadioButton x:Name="NavScan" Style="{StaticResource NavItem}" Tag="&#xE721;" Content="Scan" IsChecked="True" Checked="Nav_Checked" />
-                        <RadioButton x:Name="NavHardware" Style="{StaticResource NavItem}" Tag="&#xE950;" Content="Hardware Info" Checked="Nav_Checked" />
-                        <RadioButton x:Name="NavTools" Style="{StaticResource NavItem}" Tag="&#xE90F;" Content="Tools" Checked="Nav_Checked" />
-                        <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings" Checked="Nav_Checked" />
-                        <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" Tag="&#xE946;" Content="About" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavScan" Style="{StaticResource NavItem}" Tag="&#xE721;" Content="{l:T 'Scan'}" IsChecked="True" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavHardware" Style="{StaticResource NavItem}" Tag="&#xE950;" Content="{l:T 'Hardware Info'}" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavTools" Style="{StaticResource NavItem}" Tag="&#xE90F;" Content="{l:T 'Tools'}" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="{l:T 'Settings'}" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavReport" Style="{StaticResource NavItem}" Tag="&#xED15;" Content="{l:T 'Report'}" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" Tag="&#xE946;" Content="{l:T 'About'}" Checked="Nav_Checked" />
                     </StackPanel>
                 </DockPanel>
             </Border>

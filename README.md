@@ -22,6 +22,8 @@
 - **Hardware Info.** CPU, GPU, RAM, motherboard, BIOS, storage and network at a glance.
 - **Tools.** Restore point, driver backups, System Restore, Device Manager and more.
 - **Updates itself.** When a new Satellite version is out, a card pops up in the sidebar; one click downloads it (checked against GitHub's SHA-256) and restarts.
+- **Report a problem.** The Report tab turns a description into a GitHub issue with the Satellite version, Windows version, hardware and last scan attached, shown in full before anything is sent.
+- **Three languages.** English, Português and Español, picked from the flag button in the sidebar (follows your Windows language the first time). Translations live in `src/Satellite/Assets/Lang/*.json`, keyed by the English text.
 - **Runs without admin.** Scanning works in standard mode; Satellite only asks for administrator rights when you install.
 
 | Updates available | Hardware Info |
@@ -54,7 +56,8 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 |---|---|
 | `--scan` | Start a scan on launch |
 | `--demo` | Fake a few outdated drivers to preview the UI (nothing installs) |
-| `--page hardware\|tools\|settings\|about` | Open on a page |
+| `--page hardware\|tools\|settings\|report\|about` | Open on a page |
+| `--lang en\|pt\|es` | Start in a language for this run (the saved choice is unchanged) |
 | `--screenshot file.png` | Render the window to a PNG once idle, then exit |
 | `--report file.txt` | Write the scan results as text once idle, then exit |
 | `--fake-update 9.9.9` | Show the new-version card for a pretend release (nothing installs) |

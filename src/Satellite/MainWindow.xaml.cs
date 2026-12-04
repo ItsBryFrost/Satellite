@@ -26,6 +26,7 @@ public partial class MainWindow : Window
             case "hardware": NavHardware.IsChecked = true; break;
             case "tools": NavTools.IsChecked = true; break;
             case "settings": NavSettings.IsChecked = true; break;
+            case "report": NavReport.IsChecked = true; break;
             case "about": NavAbout.IsChecked = true; break;
         }
     }
@@ -39,11 +40,30 @@ public partial class MainWindow : Window
             nameof(NavHardware) => _vm.Hardware,
             nameof(NavTools) => _vm.Tools,
             nameof(NavSettings) => _vm.SettingsPage,
+            nameof(NavReport) => _vm.Report,
             nameof(NavAbout) => _vm.About,
             _ => _vm.Scan,
         };
         if (name == nameof(NavHardware)) await _vm.Hardware.EnsureLoadedAsync();
+        if (name == nameof(NavReport)) await _vm.Report.EnsureLoadedAsync();
     }
+
+    // ----- language menu
+    private DateTime _langClosedAt;
+
+    private void LangButton_Click(object sender, RoutedEventArgs e)
+    {
+        // A click on the button while the menu is open first closes it (StaysOpen=False); don't reopen it.
+        if (DateTime.Now - _langClosedAt < TimeSpan.FromMilliseconds(250)) return;
+        LangPopup.IsOpen = !LangPopup.IsOpen;
+    }
+
+    private void LangPopup_Closed(object? sender, EventArgs e) => _langClosedAt = DateTime.Now;
+
+    private void LangItem_Click(object sender, RoutedEventArgs e) => LangPopup.IsOpen = false;
+
+    /// <summary>Opens the language menu (used by --screenshot with --lang-menu).</summary>
+    public void ShowLanguageMenu() => LangPopup.IsOpen = true;
 
     private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 

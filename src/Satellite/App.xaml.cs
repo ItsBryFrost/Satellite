@@ -24,7 +24,9 @@ public partial class App : Application
         Satellite.Services.AppUpdater.CleanUpOldVersion();
 
         var autoInstall = e.Args.Contains("--install-update", StringComparer.OrdinalIgnoreCase);
-        var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall);
+        // --lang pt : start in that language for this run (doesn't change the saved choice).
+        var lang = e.Args.SkipWhile(a => a != "--lang").Skip(1).FirstOrDefault();
+        var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang);
         var window = new MainWindow(vm, page);
         window.Activated += (_, _) => vm.AppUpdate.OnActivated();
         window.Show();
@@ -41,7 +43,7 @@ public partial class App : Application
     {
         await Task.Delay(1500);
         while (vm.Scan.State == ScanState.Scanning || vm.Hardware.Loading) await Task.Delay(500);
-        if (Environment.GetCommandLineArgs().Contains("--fake-update")) await Task.Delay(5500);
+        for (var i = 0; i < 40 && !vm.AppUpdate.HasChecked; i++) await Task.Delay(500); // first update check (~5 s)
         await Task.Delay(1200);
 
         if (report is not null)
@@ -49,6 +51,11 @@ public partial class App : Application
             var lines = new List<string> { vm.Scan.Headline, vm.Scan.Summary, vm.Scan.Banner, "" };
             lines.AddRange(vm.Scan.Outdated.Select(d =>
                 $"{d.Name} | {d.CurrentText} -> {d.NewDateText} | {d.Update?.SourceText} | {d.DeviceId}"));
+            await vm.Report.EnsureLoadedAsync();
+            lines.Add("");
+            lines.Add("---- report preview ----");
+            lines.Add(vm.Report.Preview);
+            lines.Add($"---- issue link: {vm.Report.IssueLink.Length} chars ----");
             System.IO.File.WriteAllLines(report, lines);
         }
         if (path is null) { Current.Shutdown(); return; }

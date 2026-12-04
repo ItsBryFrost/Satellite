@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Satellite.Infrastructure;
 
 namespace Satellite.Services;
 
@@ -79,17 +80,17 @@ public static class AppUpdater
     }
 
     /// <summary>Downloads and swaps in the new exe, then starts it. Returns an error message, or null when the new copy is starting.</summary>
-    public static async Task<string?> InstallAsync(AppRelease release, IProgress<int> progress)
+    public static async Task<Tx?> InstallAsync(AppRelease release, IProgress<int> progress)
     {
         if (!CanSelfUpdate(out var exe))
         {
             SystemSafety.Open(release.PageUrl);
-            return "Opened the download page: replace Satellite.exe with the new one.";
+            return Tx.Of("Opened the download page: replace Satellite.exe with the new one.");
         }
 
         var url = new Uri(release.DownloadUrl);
         if (url.Scheme != Uri.UriSchemeHttps || !url.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
-            return "Unexpected download address. Update skipped.";
+            return Tx.Of("Unexpected download address. Update skipped.");
 
         var temp = exe! + ".download";
         try
@@ -112,18 +113,18 @@ public static class AppUpdater
             }
 
             if (new FileInfo(temp).Length != release.Size)
-                return "The download was incomplete. Try again.";
+                return Tx.Of("The download was incomplete. Try again.");
             if (release.Sha256 is not null)
             {
                 await using var f = File.OpenRead(temp);
                 var hash = Convert.ToHexString(await SHA256.HashDataAsync(f)).ToLowerInvariant();
-                if (hash != release.Sha256) return "The download didn't match GitHub's checksum. Update skipped.";
+                if (hash != release.Sha256) return Tx.Of("The download didn't match GitHub's checksum. Update skipped.");
             }
 
             // Windows lets a running exe be renamed, so swap the files, then start the new copy.
             var old = exe + ".old";
             if (File.Exists(old)) File.Delete(old);
-            File.Move(exe, old);
+            File.Move(exe!, old);
             try { File.Move(temp, exe); }
             catch { File.Move(old, exe); throw; }
 
@@ -132,7 +133,7 @@ public static class AppUpdater
         }
         catch (Exception ex)
         {
-            return "Update failed: " + ex.Message;
+            return Tx.Of("Update failed: {0}", ex.Message);
         }
         finally
         {

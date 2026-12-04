@@ -1,5 +1,59 @@
 [
   {
+    "version": "0.3.1",
+    "date": "2026-12-04",
+    "changes": [
+      {
+        "title": {
+          "en": "English, Português, Español",
+          "pt": "English, Português, Español",
+          "es": "English, Português, Español"
+        },
+        "text": {
+          "en": "Satellite now speaks Portuguese and Spanish too. Pick a language from the flag button at the bottom of the sidebar; it switches right away and is remembered. The first time, Satellite follows your Windows language.",
+          "pt": "O Satellite agora fala português e espanhol também. Escolha o idioma no botão com a bandeira no fim da barra lateral; ele muda na hora e fica salvo. Na primeira vez, o Satellite segue o idioma do Windows.",
+          "es": "Satellite ahora habla portugués y español también. Elige el idioma en el botón con la bandera al final de la barra lateral; cambia al instante y se recuerda. La primera vez, Satellite sigue el idioma de Windows."
+        }
+      },
+      {
+        "title": {
+          "en": "Report tab",
+          "pt": "Aba Relatar",
+          "es": "Pestaña Reportar"
+        },
+        "text": {
+          "en": "Found a bug, a wrong driver or have an idea? The new Report tab turns it into a GitHub issue with your Satellite version, Windows version, hardware and last scan attached. You see the whole report before anything is sent.",
+          "pt": "Achou um bug, um driver errado ou tem uma ideia? A nova aba Relatar transforma isso em uma issue no GitHub com a versão do Satellite, a versão do Windows, o hardware e o último escaneamento. Você vê o relatório inteiro antes de enviar.",
+          "es": "¿Encontraste un error, un driver incorrecto o tienes una idea? La nueva pestaña Reportar lo convierte en un issue de GitHub con tu versión de Satellite, versión de Windows, hardware y último escaneo. Ves el reporte completo antes de enviarlo."
+        }
+      },
+      {
+        "title": {
+          "en": "Check for updates",
+          "pt": "Procurar atualizações",
+          "es": "Buscar actualizaciones"
+        },
+        "text": {
+          "en": "Settings now shows your Satellite version and has a Check for updates button.",
+          "pt": "As Configurações agora mostram a versão do Satellite e têm um botão Procurar atualizações.",
+          "es": "La Configuración ahora muestra tu versión de Satellite y tiene un botón Buscar actualizaciones."
+        }
+      },
+      {
+        "title": {
+          "en": "Fixes",
+          "pt": "Correções",
+          "es": "Correcciones"
+        },
+        "text": {
+          "en": "Fixed garbled \"…\" characters in Microsoft Update Catalog status messages.",
+          "pt": "Corrigidos os caracteres \"…\" embaralhados nas mensagens do Catálogo do Microsoft Update.",
+          "es": "Se corrigieron los caracteres \"…\" ilegibles en los mensajes del Catálogo de Microsoft Update."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-04",
     "changes": [

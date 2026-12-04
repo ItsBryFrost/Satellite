@@ -22,6 +22,14 @@ public sealed class ScanViewModel : ObservableObject
             p => !_busyUpdating && p is DriverDevice { CanUpdate: true });
         UpdateAllCommand = new AsyncRelayCommand(_ => UpdateAsync(Outdated.Where(d => d.CanUpdate).ToList()),
             _ => !_busyUpdating && Outdated.Any(d => d.CanUpdate));
+
+        // Re-show every text in the new language, including each device row.
+        Loc.Changed += () =>
+        {
+            if (State == ScanState.Results) RefreshSummary(_lastTotal, keepHeadline: true);
+            foreach (var d in Outdated.Concat(UpToDate)) d.RefreshText();
+            OnPropertyChanged(string.Empty);
+        };
     }
 
     public ICommand ScanCommand { get; }
@@ -34,31 +42,41 @@ public sealed class ScanViewModel : ObservableObject
     private ScanState _state = ScanState.Idle;
     public ScanState State { get => _state; private set => SetProperty(ref _state, value); }
 
-    private string _status = "";
-    public string StatusText { get => _status; private set => SetProperty(ref _status, value); }
+    // Texts are kept as English templates (Tx) so a language switch can show them again translated.
+    private Tx _status = Tx.Raw("");
+    public string StatusText => _status.ToString();
+    private void Status(Tx t) { _status = t; OnPropertyChanged(nameof(StatusText)); }
 
-    private string _banner = "";
-    public string Banner { get => _banner; private set => SetProperty(ref _banner, value); }
+    private readonly List<Tx> _banner = new();
+    public string Banner => string.Join(" ", _banner.Select(b => b.ToString()));
+    /// <summary>The banner in English, for bug reports.</summary>
+    public string BannerEnglish => string.Join(" ", _banner.Select(b => b.English));
+    private void SetBanner(params Tx[] parts) { _banner.Clear(); _banner.AddRange(parts); OnPropertyChanged(nameof(Banner)); }
+    private void AddBanner(IEnumerable<Tx> parts) { _banner.AddRange(parts); OnPropertyChanged(nameof(Banner)); }
 
-    private string _headline = "";
-    public string Headline { get => _headline; private set => SetProperty(ref _headline, value); }
+    private Tx _headline = Tx.Raw("");
+    public string Headline => _headline.ToString();
+    public string HeadlineEnglish => _headline.English;
 
-    private string _summary = "";
-    public string Summary { get => _summary; private set => SetProperty(ref _summary, value); }
+    private Tx _summary = Tx.Raw("");
+    public string Summary => _summary.ToString();
+    public string SummaryEnglish => _summary.English;
+
+    private int _lastTotal;
 
     public int OutdatedCount => Outdated.Count;
     public int UpToDateCount => UpToDate.Count;
     public bool ShowUpToDate => _settings.ShowUpToDateDevices;
 
     public string LastScanText => _settings.LastScan is { } t
-        ? $"Last scan: {t:MMM d, yyyy  h:mm tt}"
-        : "Last scan: never";
+        ? Loc.T("Last scan: {0}", t.ToString("g", Loc.Culture))
+        : Loc.T("Last scan: never");
 
     public async Task ScanAsync()
     {
         State = ScanState.Scanning;
-        Banner = "";
-        StatusText = "Mapping your hardware…";
+        SetBanner();
+        Status(Tx.Of("Mapping your hardware…"));
 
         List<DriverDevice> devices;
         try
@@ -68,11 +86,11 @@ public sealed class ScanViewModel : ObservableObject
         catch (Exception ex)
         {
             State = ScanState.Idle;
-            StatusText = "Scan failed: " + ex.Message;
+            Status(Tx.Of("Scan failed: {0}", ex.Message));
             return;
         }
 
-        StatusText = $"Found {devices.Count} devices. Asking Windows Update for newer drivers…";
+        Status(Tx.Of("Found {0} devices. Asking Windows Update for newer drivers…", devices.Count));
         try
         {
             var updates = await Task.Run(WindowsUpdateDrivers.Search);
@@ -80,29 +98,25 @@ public sealed class ScanViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Banner = ex.Message + " Showing your installed drivers only.";
+            SetBanner(TxException.Of(ex), Tx.Of("Showing your installed drivers only."));
         }
 
         if (_settings.CheckVendorDrivers)
         {
-            StatusText = "Checking NVIDIA and AMD for the newest graphics and chipset drivers…";
-            var warnings = await VendorDrivers.CheckAsync(devices);
-            if (warnings.Count > 0)
-                Banner = (Banner + " " + string.Join(" ", warnings)).Trim();
+            Status(Tx.Of("Checking NVIDIA and AMD for the newest graphics and chipset drivers…"));
+            AddBanner(await VendorDrivers.CheckAsync(devices));
         }
 
         if (_settings.CheckCatalog)
         {
-            StatusText = "Searching the Microsoft Update Catalog…";
+            Status(Tx.Of("Searching the Microsoft Update Catalog…"));
             try
             {
-                var warnings = await CatalogDrivers.CheckAsync(devices, new Progress<string>(m => StatusText = m));
-                if (warnings.Count > 0)
-                    Banner = (Banner + " " + string.Join(" ", warnings)).Trim();
+                AddBanner(await CatalogDrivers.CheckAsync(devices, new Progress<Tx>(Status)));
             }
             catch (Exception ex)
             {
-                Banner = (Banner + " Couldn't search the Microsoft Update Catalog: " + ex.Message).Trim();
+                AddBanner(new[] { Tx.Of("Couldn't search the Microsoft Update Catalog: {0}", ex.Message) });
             }
         }
 
@@ -146,22 +160,28 @@ public sealed class ScanViewModel : ObservableObject
         }
     }
 
-    private void RefreshSummary(int total)
+    private void RefreshSummary(int total, bool keepHeadline = false)
     {
+        _lastTotal = total;
         var n = Outdated.Count(d => d.CanUpdate);
-        Headline = n switch
+        if (!keepHeadline)
         {
-            0 => "All systems go!",
-            1 => "1 driver needs an update",
-            _ => $"{n} drivers need an update",
-        };
-        var list = new List<string> { "Windows Update" };
-        if (_settings.CheckCatalog) list.Add("Update Catalog");
-        if (_settings.CheckVendorDrivers) { list.Add("NVIDIA"); list.Add("AMD"); }
-        var sources = string.Join(", ", list);
-        Summary = n == 0
-            ? $"Scanned {total} devices. Every driver is up to date.  ·  Sources: {sources}"
-            : $"Scanned {total} devices  ·  {UpToDate.Count} up to date  ·  Sources: {sources}";
+            _headline = n switch
+            {
+                0 => Tx.Of("All systems go!"),
+                1 => Tx.Of("1 driver needs an update"),
+                _ => Tx.Of("{0} drivers need an update", n),
+            };
+        }
+        var list = new List<Tx> { Tx.Raw("Windows Update") };
+        if (_settings.CheckCatalog) list.Add(Tx.Of("Update Catalog"));
+        if (_settings.CheckVendorDrivers) { list.Add(Tx.Raw("NVIDIA")); list.Add(Tx.Raw("AMD")); }
+        var sources = Tx.Raw(string.Join(", ", list.Select(x => x.ToString())));
+        _summary = n == 0
+            ? Tx.Of("Scanned {0} devices. Every driver is up to date.  ·  Sources: {1}", total, sources)
+            : Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  Sources: {2}", total, UpToDate.Count, sources);
+        OnPropertyChanged(nameof(Headline));
+        OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(OutdatedCount));
         OnPropertyChanged(nameof(UpToDateCount));
     }
@@ -175,19 +195,19 @@ public sealed class ScanViewModel : ObservableObject
             foreach (var d in targets)
             {
                 d.State = DeviceState.Updating;
-                d.Message = "Installing…";
+                d.Message = Tx.Of("Installing…");
                 await Task.Delay(900);
-                d.Message = "Updated ✓ (demo)";
+                d.Message = Tx.Of("Updated ✓ (demo)");
                 d.State = DeviceState.Updated;
             }
-            Banner = "Demo mode: nothing was actually installed.";
+            SetBanner(Tx.Of("Demo mode: nothing was actually installed."));
             return;
         }
 
         if (!SystemSafety.IsAdmin)
         {
             var answer = MessageBox.Show(
-                "Installing drivers needs administrator rights.\n\nRestart Satellite as administrator and scan again?",
+                Loc.T("Installing drivers needs administrator rights.\n\nRestart Satellite as administrator and scan again?"),
                 "Satellite", MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (answer == MessageBoxResult.Yes) SystemSafety.RestartAsAdmin("--scan");
             return;
@@ -202,9 +222,10 @@ public sealed class ScanViewModel : ObservableObject
 
             if (_settings.CreateRestorePoint)
             {
-                Banner = "Creating a System Restore point before launch…";
+                SetBanner(Tx.Of("Creating a System Restore point before launch…"));
                 var err = await Task.Run(() => SystemSafety.CreateRestorePoint("Satellite: before driver update"));
-                Banner = err is null ? "Restore point created." : err + " Continuing without it.";
+                if (err is null) SetBanner(Tx.Of("Restore point created."));
+                else SetBanner(err, Tx.Of("Continuing without it."));
             }
 
             foreach (var d in targets)
@@ -213,13 +234,13 @@ public sealed class ScanViewModel : ObservableObject
 
                 if (_settings.BackupBeforeUpdate)
                 {
-                    d.Message = "Backing up…";
+                    d.Message = Tx.Of("Backing up…");
                     await Task.Run(() => SystemSafety.BackupDriver(d.InfName, d.Name));
                 }
 
-                d.Message = "Installing…";
+                d.Message = Tx.Of("Installing…");
                 var update = d.Update!;
-                var progress = new Progress<string>(m => d.Message = m);
+                var progress = new Progress<Tx>(m => d.Message = m);
                 var result = update.Kind switch
                 {
                     UpdateKind.WindowsUpdate => await Task.Run(() => WindowsUpdateDrivers.Install(update)),
@@ -232,8 +253,14 @@ public sealed class ScanViewModel : ObservableObject
             }
 
             var ok = targets.Count(t => t.State == DeviceState.Updated);
-            Banner = $"{ok} of {targets.Count} driver(s) updated." + (reboot ? " Restart your PC to finish." : "");
-            Headline = ok == targets.Count && Outdated.All(o => !o.CanUpdate) ? "Mission complete!" : Headline;
+            SetBanner(reboot
+                ? Tx.Of("{0} of {1} driver(s) updated. Restart your PC to finish.", ok, targets.Count)
+                : Tx.Of("{0} of {1} driver(s) updated.", ok, targets.Count));
+            if (ok == targets.Count && Outdated.All(o => !o.CanUpdate))
+            {
+                _headline = Tx.Of("Mission complete!");
+                OnPropertyChanged(nameof(Headline));
+            }
         }
         finally
         {

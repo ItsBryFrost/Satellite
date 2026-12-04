@@ -11,6 +11,8 @@ public sealed class AppSettings
     public bool CheckVendorDrivers { get; set; } = true;
     public bool CheckCatalog { get; set; } = true;
     public DateTime? LastScan { get; set; }
+    /// <summary>"en", "pt" or "es"; null follows the Windows display language.</summary>
+    public string? Language { get; set; }
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Satellite", "settings.json");

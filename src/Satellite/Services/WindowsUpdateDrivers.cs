@@ -1,9 +1,10 @@
 using System.Runtime.InteropServices;
+using Satellite.Infrastructure;
 using Satellite.Models;
 
 namespace Satellite.Services;
 
-public sealed record InstallResult(bool Success, bool RebootRequired, string Message);
+public sealed record InstallResult(bool Success, bool RebootRequired, Tx Message);
 
 /// <summary>
 /// Uses the built-in Windows Update Agent (COM) to find and install newer drivers.
@@ -36,7 +37,7 @@ public static class WindowsUpdateDrivers
         }
         catch (COMException ex)
         {
-            throw new InvalidOperationException(Describe(ex.HResult), ex);
+            throw new TxException(Describe(ex.HResult), ex);
         }
 
         var list = new List<DriverUpdate>();
@@ -94,7 +95,7 @@ public static class WindowsUpdateDrivers
     /// <summary>Downloads and installs one driver. Requires administrator rights.</summary>
     public static InstallResult Install(DriverUpdate update)
     {
-        if (update.ComUpdate is null) return new(false, false, "Nothing to install.");
+        if (update.ComUpdate is null) return new(false, false, Tx.Of("Nothing to install."));
 
         try
         {
@@ -110,7 +111,7 @@ public static class WindowsUpdateDrivers
             downloader.Updates = coll;
             dynamic dl = downloader.Download();
             int dlCode = dl.ResultCode;
-            if (dlCode is not (2 or 3)) return new(false, false, $"Download failed (code {dlCode}).");
+            if (dlCode is not (2 or 3)) return new(false, false, Tx.Of("Download failed (code {0}).", dlCode));
 
             dynamic installer = session.CreateUpdateInstaller();
             installer.Updates = coll;
@@ -119,8 +120,8 @@ public static class WindowsUpdateDrivers
             bool reboot = ir.RebootRequired;
 
             return code is 2 or 3
-                ? new(true, reboot, reboot ? "Updated — restart needed" : "Updated ✓")
-                : new(false, reboot, $"Install failed (code {code}).");
+                ? new(true, reboot, reboot ? Tx.Of("Updated — restart needed") : Tx.Of("Updated ✓"))
+                : new(false, reboot, Tx.Of("Install failed (code {0}).", code));
         }
         catch (COMException ex)
         {
@@ -128,18 +129,18 @@ public static class WindowsUpdateDrivers
         }
         catch (Exception ex)
         {
-            return new(false, false, ex.Message);
+            return new(false, false, Tx.Raw(ex.Message));
         }
     }
 
-    private static string Describe(int hr) => (uint)hr switch
+    private static Tx Describe(int hr) => (uint)hr switch
     {
         0x8024402C or 0x80072EE7 or 0x80072EFD or 0x8024401C =>
-            "Couldn't reach Windows Update. Check your internet connection.",
-        0x80240024 => "Windows Update found no drivers to offer.",
-        0x8024001E => "The operation was cancelled.",
-        0x80070005 => "Access denied. Run Satellite as administrator.",
-        0x8024002E => "Windows Update is disabled by policy on this PC.",
-        _ => $"Windows Update error 0x{hr:X8}.",
+            Tx.Of("Couldn't reach Windows Update. Check your internet connection."),
+        0x80240024 => Tx.Of("Windows Update found no drivers to offer."),
+        0x8024001E => Tx.Of("The operation was cancelled."),
+        0x80070005 => Tx.Of("Access denied. Run Satellite as administrator."),
+        0x8024002E => Tx.Of("Windows Update is disabled by policy on this PC."),
+        _ => Tx.Of("Windows Update error 0x{0:X8}.", hr),
     };
 }

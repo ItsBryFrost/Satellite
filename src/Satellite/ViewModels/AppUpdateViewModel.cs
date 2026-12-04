@@ -29,15 +29,17 @@ public sealed class AppUpdateViewModel : ObservableObject
         _autoInstall = autoInstall;
         UpdateCommand = new AsyncRelayCommand(_ => InstallAsync(), _ => _release is not null && !Busy);
         LaterCommand = new RelayCommand(_ => { _dismissed = _release?.Version; IsVisible = false; });
+        CheckNowCommand = new AsyncRelayCommand(_ => CheckAsync(manual: true), _ => !Checking && !Busy);
 
+        Loc.Changed += () => OnPropertyChanged(string.Empty);
         _timer.Interval = FirstCheck;
         _timer.Tick += async (_, _) => { _timer.Interval = CheckEvery; await CheckAsync(); };
 
         if (justUpdated)
         {
             // Started by an update: say so for a few seconds.
-            Title = "Mission updated!";
-            Detail = $"You're now on Satellite {AppUpdater.CurrentVersion}.";
+            TitleTx = Tx.Of("Mission updated!");
+            DetailTx = Tx.Of("You're now on Satellite {0}.", AppUpdater.CurrentVersion);
             ShowButtons = false;
             IsVisible = true;
             var hide = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
@@ -56,15 +58,35 @@ public sealed class AppUpdateViewModel : ObservableObject
 
     public ICommand UpdateCommand { get; }
     public ICommand LaterCommand { get; }
+    public ICommand CheckNowCommand { get; }
+
+    /// <summary>True once the first check has finished (used by --screenshot).</summary>
+    public bool HasChecked => _lastCheck != DateTime.MinValue && !Checking;
+
+    public string VersionText => Loc.T("Version {0}", AppUpdater.CurrentVersion);
+
+    private Tx _checkStatus = Tx.Of("Satellite checks for new versions on its own every few hours.");
+    /// <summary>Result of the last check, shown in Settings.</summary>
+    public string CheckStatus => _checkStatus.ToString();
+    private Tx CheckStatusTx { set { _checkStatus = value; OnPropertyChanged(nameof(CheckStatus)); } }
+
+    private bool _checking;
+    public bool Checking
+    {
+        get => _checking;
+        private set { if (SetProperty(ref _checking, value)) CommandManager.InvalidateRequerySuggested(); }
+    }
 
     private bool _visible;
     public bool IsVisible { get => _visible; private set => SetProperty(ref _visible, value); }
 
-    private string _title = "New version ready";
-    public string Title { get => _title; private set => SetProperty(ref _title, value); }
+    private Tx _title = Tx.Of("New version ready");
+    public string Title => _title.ToString();
+    private Tx TitleTx { set { _title = value; OnPropertyChanged(nameof(Title)); } }
 
-    private string _detail = "";
-    public string Detail { get => _detail; private set => SetProperty(ref _detail, value); }
+    private Tx _detail = Tx.Raw("");
+    public string Detail => _detail.ToString();
+    private Tx DetailTx { set { _detail = value; OnPropertyChanged(nameof(Detail)); } }
 
     private bool _showButtons = true;
     public bool ShowButtons { get => _showButtons; private set => SetProperty(ref _showButtons, value); }
@@ -79,10 +101,13 @@ public sealed class AppUpdateViewModel : ObservableObject
     private int _progress;
     public int Progress { get => _progress; private set => SetProperty(ref _progress, value); }
 
-    private async Task CheckAsync()
+    private async Task CheckAsync(bool manual = false)
     {
+        if (Checking) return;
         _lastCheck = DateTime.Now;
         AppRelease? found;
+        Checking = true;
+        if (manual) CheckStatusTx = Tx.Of("Checking for updates…");
         try
         {
             found = _fakeVersion is not null
@@ -92,13 +117,25 @@ public sealed class AppUpdateViewModel : ObservableObject
         }
         catch
         {
-            return; // offline or GitHub unreachable: try again later, quietly
+            // Background checks stay quiet when offline; a click says what happened.
+            if (manual) CheckStatusTx = Tx.Of("Couldn't reach GitHub. Check your internet connection and try again.");
+            return;
+        }
+        finally
+        {
+            Checking = false;
         }
 
-        if (found is null || found.Version == _dismissed) return;
+        if (found is null)
+        {
+            CheckStatusTx = Tx.Of("You're up to date. Last checked {0:t}.", DateTime.Now);
+            return;
+        }
+        CheckStatusTx = Tx.Of("Satellite {0} is available. Use the card on the left to update.", found.Version);
+        if (found.Version == _dismissed && !manual) return; // "Later" hides it until you ask again
         _release = found;
-        Title = "New version ready";
-        Detail = $"Satellite {found.Version} is ready for launch. You have {AppUpdater.CurrentVersion}.";
+        TitleTx = Tx.Of("New version ready");
+        DetailTx = Tx.Of("Satellite {0} is ready for launch. You have {1}.", found.Version, AppUpdater.CurrentVersion);
         ShowButtons = true;
         IsVisible = true;
         CommandManager.InvalidateRequerySuggested();
@@ -110,13 +147,13 @@ public sealed class AppUpdateViewModel : ObservableObject
         if (_release is null) return;
         Busy = true;
         Progress = 0;
-        Detail = "Downloading…";
-        var progress = new Progress<int>(p => { Progress = p; Detail = $"Downloading {p}%"; });
+        DetailTx = Tx.Of("Downloading…");
+        var progress = new Progress<int>(p => { Progress = p; DetailTx = Tx.Of("Downloading {0}%", p); });
 
         if (_fakeVersion is not null)
         {
             for (var p = 0; p <= 100; p += 10) { ((IProgress<int>)progress).Report(p); await Task.Delay(150); }
-            Detail = "Demo: nothing was installed.";
+            DetailTx = Tx.Of("Demo: nothing was installed.");
             Busy = false;
             return;
         }
@@ -124,11 +161,11 @@ public sealed class AppUpdateViewModel : ObservableObject
         var error = await AppUpdater.InstallAsync(_release, progress);
         if (error is null)
         {
-            Detail = "Restarting…";
+            DetailTx = Tx.Of("Restarting…");
             Application.Current.Shutdown();
             return;
         }
-        Detail = error;
+        DetailTx = error;
         Busy = false;
     }
 }

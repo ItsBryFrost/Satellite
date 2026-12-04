@@ -4,6 +4,8 @@ using System.Management;
 using System.Security.Principal;
 using System.Windows;
 
+using Satellite.Infrastructure;
+
 namespace Satellite.Services;
 
 /// <summary>Admin check, elevation, restore points and driver backups.</summary>
@@ -39,7 +41,7 @@ public static class SystemSafety
     }
 
     /// <summary>Creates a System Restore point. Returns null on success, else an error message.</summary>
-    public static string? CreateRestorePoint(string description)
+    public static Tx? CreateRestorePoint(string description)
     {
         try
         {
@@ -52,12 +54,12 @@ public static class SystemSafety
             using var result = cls.InvokeMethod("CreateRestorePoint", inParams, null);
             var code = Convert.ToUInt32(result["ReturnValue"]);
             return code == 0 ? null : code == 1058
-                ? "System Restore is turned off on this PC."
-                : $"Couldn't create a restore point (code {code}).";
+                ? Tx.Of("System Restore is turned off on this PC.")
+                : Tx.Of("Couldn't create a restore point (code {0}).", code);
         }
         catch (Exception ex)
         {
-            return "Couldn't create a restore point: " + ex.Message;
+            return Tx.Of("Couldn't create a restore point: {0}", ex.Message);
         }
     }
 
