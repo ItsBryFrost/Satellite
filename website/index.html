@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satellite Driver Updater for Windows</title>
+<meta name="description" content="Satellite finds outdated drivers on your Windows PC and updates them in one click, from Windows Update, NVIDIA and AMD. Free and open source.">
+<meta property="og:title" content="Satellite Driver Updater">
+<meta property="og:description" content="Keep your PC in perfect orbit. Free, open-source driver updates for Windows.">
+<meta property="og:image" content="home.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --white: #ffffff;
+    --blue: #0231cc;
+    --blue-deep: #0128a8;
+    --green: #bafc00;
+    --green-hover: #a8e600;
+    --blue-soft: #eef2fd;
+    --line: #e3e9fa;
+    --ink: #0b1b4d;
+    --muted: #5b6788;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-display: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--white);
+    color: var(--ink);
+    font: 16px/1.55 var(--font);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; padding-inline: 24px; position: relative; }
+
+  /* Space decoration */
+  .space { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .space svg { position: absolute; }
+  .star { fill: var(--green); }
+
+  /* Top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; height: 80px; z-index: 2; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand img { width: 40px; height: 40px; }
+  .brand b { display: block; font: 900 22px/1 var(--font-display); color: var(--blue); }
+  .brand small { display: block; font: 700 10px/1 var(--font); color: var(--muted); letter-spacing: 0.12em; margin-top: 3px; }
+  .top nav { display: flex; gap: 26px; font-size: 14px; font-weight: 600; }
+  .top nav a { text-decoration: none; color: var(--ink); }
+  .top nav a:hover { color: var(--blue); }
+  .top-right { display: flex; align-items: center; gap: 24px; }
+  .gh { display: inline-flex; align-items: center; gap: 7px; }
+  .gh svg { width: 18px; height: 18px; }
+
+  /* Language picker */
+  .lang { position: relative; }
+  .lang-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 10px;
+    background: var(--white); color: var(--blue);
+    border: 1.5px solid var(--blue); border-radius: 17px;
+    font: 700 13px/1 var(--font); cursor: pointer;
+  }
+  .lang-btn:hover, .lang-btn[aria-expanded="true"] { background: var(--blue-soft); }
+  .lang-btn .chev { width: 10px; height: 10px; }
+  .flag { display: inline-block; width: 20px; height: 14px; border-radius: 2px; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
+  .flag svg { display: block; width: 100%; height: 100%; }
+  .lang-menu {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 20;
+    list-style: none; margin: 0; padding: 6px; min-width: 175px;
+    background: var(--white); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 20px 40px -12px rgba(2, 49, 204, 0.25);
+  }
+  .lang-menu button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 10px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink); font: 14px/1.2 var(--font); text-align: left; cursor: pointer;
+  }
+  .lang-menu button:hover, .lang-menu button:focus-visible { background: var(--blue-soft); outline: none; }
+  .lang-menu button[aria-checked="true"]::after {
+    content: ""; margin-left: auto; width: 8px; height: 4px;
+    border-left: 2px solid var(--blue); border-bottom: 2px solid var(--blue);
+    transform: rotate(-45deg) translateY(-2px);
+  }
+
+  /* Hero */
+  .hero-band { position: relative; }
+  .hero {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 56px;
+    align-items: center;
+    padding-block: 56px 96px;
+    z-index: 1;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(44px, 6vw, 72px);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin: 0 0 18px;
+    text-wrap: balance;
+  }
+  .tagline { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 13px; letter-spacing: 0.22em; color: var(--blue); margin: 0 0 22px; text-transform: uppercase; }
+  .tagline::before, .tagline::after { content: ""; width: 36px; height: 2px; background: var(--green); }
+  .lede { font-size: 18px; color: var(--muted); max-width: 46ch; margin: 0 0 32px; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--green); color: var(--blue);
+    font: 800 16px/1 var(--font);
+    padding: 16px 26px; border-radius: 999px; border: 0;
+    text-decoration: none; cursor: pointer;
+    transition: background 120ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn:hover { background: var(--green-hover); transform: translateY(-1px); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.ghost { background: var(--white); box-shadow: inset 0 0 0 1.5px var(--blue); }
+  .btn.ghost:hover { background: var(--blue-soft); }
+  .cta-meta { font-size: 14px; color: var(--muted); }
+  .cta-meta a { color: var(--blue); font-weight: 600; }
+
+  /* Demo panel: a mini Satellite scan */
+  .panel {
+    position: relative;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 22px 22px 14px;
+    box-shadow: 0 40px 80px -40px rgba(2, 49, 204, 0.35);
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .panel-title { font: 900 19px/1.2 var(--font-display); color: var(--blue); }
+  .panel-sub { font-size: 13px; color: var(--muted); min-height: 1.5em; }
+  .panel-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--green); color: var(--blue);
+    font: 800 13px/1 var(--font); padding: 11px 16px;
+    border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .panel-btn:hover { background: var(--green-hover); }
+  .panel-btn[disabled] { opacity: 0.5; cursor: default; }
+  .radar {
+    display: none; height: 4px; border-radius: 2px; margin: 0 0 12px;
+    background: linear-gradient(90deg, var(--blue-soft) 0%, var(--green) 50%, var(--blue-soft) 100%);
+    background-size: 200% 100%; animation: sweep 1.1s linear infinite;
+  }
+  .panel[data-phase="scanning"] .radar { display: block; }
+  @keyframes sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 42px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    transition: opacity 250ms var(--ease);
+  }
+  .panel[data-phase="idle"] .row, .panel[data-phase="scanning"] .row { opacity: 0.35; }
+  .ico { width: 42px; height: 42px; border-radius: 50%; background: var(--blue-soft); display: grid; place-items: center; }
+  .ico svg { width: 20px; height: 20px; stroke: var(--blue); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .row-name { font-weight: 700; font-size: 15px; }
+  .row-note { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row-note b { color: var(--blue); }
+  .badge { display: inline-block; padding: 0 7px; margin-right: 5px; border-radius: 8px; background: var(--green); color: var(--blue); font: 900 10px/16px var(--font); vertical-align: 1px; }
+  .state {
+    min-width: 108px; text-align: right;
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .state.update { color: var(--blue); }
+  .state.update::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 7px; box-shadow: 0 0 0 3px rgba(186, 252, 0, 0.35); }
+  .state.done { color: var(--blue); }
+  .state.busy { color: var(--ink); }
+  .panel-foot { font-size: 13px; color: var(--muted); padding: 12px 0 4px; border-top: 1px solid var(--line); min-height: 1.55em; }
+
+  /* Screenshot */
+  .shot { padding-bottom: 110px; z-index: 1; }
+  .shot figure { margin: 0; }
+  .shot img {
+    display: block; width: 100%; height: auto;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    box-shadow: 0 50px 90px -50px rgba(2, 49, 204, 0.45);
+  }
+  .shot figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); max-width: 70ch; }
+
+  /* Sources strip */
+  .sources {
+    background: var(--blue); color: var(--white);
+    padding: 64px 0; position: relative; overflow: hidden;
+  }
+  .sources h2 { color: var(--white); }
+  .sources p.sub { color: rgba(255, 255, 255, 0.85); max-width: 60ch; margin: 0 0 32px; }
+  .src-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; position: relative; z-index: 1; }
+  .src {
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 18px; padding: 22px;
+  }
+  .src h3 { margin: 0 0 6px; font: 900 20px/1.2 var(--font-display); color: var(--green); }
+  .src p { margin: 0; color: rgba(255, 255, 255, 0.85); font-size: 15px; }
+
+  /* Features */
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 900; font-size: clamp(30px, 3.6vw, 42px);
+    line-height: 1.08; letter-spacing: -0.015em;
+    color: var(--blue);
+    margin: 0 0 16px;
+  }
+  .features { padding-block: 104px; z-index: 1; }
+  .feature {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 48px;
+    padding: 34px 0;
+    border-top: 1px solid var(--line);
+  }
+  .feature h3 { display: flex; align-items: center; gap: 12px; font: 800 21px/1.25 var(--font-display); margin: 0; color: var(--ink); }
+  .feature h3::before {
+    content: ""; flex: none; width: 14px; height: 14px; background: var(--green);
+    clip-path: path("M7 0Q7 7 14 7Q7 7 7 14Q7 7 0 7Q7 7 7 0Z");
+  }
+  .feature p { margin: 0 0 12px; color: var(--muted); max-width: 62ch; }
+  .feature p:last-child { margin-bottom: 0; }
+
+  /* Install */
+  .install { padding: 80px 0 96px; background: var(--blue-soft); position: relative; overflow: hidden; }
+  .install-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; align-items: start; position: relative; z-index: 1; }
+  .install .intro { color: var(--muted); max-width: 40ch; margin: 0 0 28px; }
+  .howto { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .howto li {
+    counter-increment: s;
+    display: grid; grid-template-columns: 44px 1fr; gap: 16px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .howto li:first-child { border-top: 0; padding-top: 0; }
+  .howto li::before {
+    content: counter(s);
+    width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center;
+    font: 900 15px/1 var(--font);
+    color: var(--blue); background: var(--green);
+  }
+  .howto strong { display: block; font-size: 17px; margin: 5px 0 4px; }
+  .howto span { color: var(--muted); }
+  .smartscreen {
+    margin-top: 8px; padding: 14px 16px;
+    background: var(--white); border: 1px solid var(--line); border-radius: 12px;
+    font-size: 15px; color: var(--muted);
+  }
+  .smartscreen b { color: var(--ink); font-weight: 700; }
+
+  /* Notes + FAQ */
+  .faq { padding-block: 96px; z-index: 1; }
+  .faq-grid { display: grid; grid-template-columns: 320px 1fr; gap: 48px; }
+  .notes-sub { margin-top: 10px; color: var(--muted); font-size: 15px; max-width: 30ch; }
+  .note { padding: 22px 0; border-top: 1px solid var(--line); }
+  .note:first-child { border-top: 0; padding-top: 4px; }
+  .note header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+  .note h3 { font-size: 17px; font-weight: 800; margin: 0; white-space: nowrap; color: var(--blue); }
+  .note-tag { padding: 1px 9px; border-radius: 8px; background: var(--green); color: var(--blue); font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .note time { margin-left: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .note ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); }
+  .note b { color: var(--ink); font-weight: 700; }
+  .notes-more {
+    margin-top: 6px; padding: 10px 16px; border-radius: 999px;
+    background: none; border: 1.5px solid var(--blue); color: var(--blue); font: 700 15px var(--font); cursor: pointer;
+  }
+  .notes-more:hover { background: var(--blue-soft); }
+  details { border-top: 1px solid var(--line); }
+  details:last-child { border-bottom: 1px solid var(--line); }
+  summary {
+    list-style: none; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 18px 0; font-weight: 700; font-size: 17px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; flex: none; width: 9px; height: 9px;
+    border-right: 2.5px solid var(--blue); border-bottom: 2.5px solid var(--blue);
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform 160ms var(--ease);
+  }
+  details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+  details p { margin: 0 0 20px; color: var(--muted); max-width: 62ch; }
+
+  /* Footer */
+  footer { padding: 40px 0 56px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; }
+  .foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .foot a { color: var(--blue); text-decoration: none; font-weight: 600; }
+  .foot a:hover { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 48px; padding-block: 32px 72px; }
+    .feature, .faq-grid, .install-grid { grid-template-columns: 1fr; gap: 14px; }
+    .src-grid { grid-template-columns: 1fr; }
+    .feature { padding: 28px 0; }
+    .faq-grid, .install-grid { gap: 28px; }
+    .shot { padding-bottom: 72px; }
+    .features, .faq { padding-block: 72px; }
+    .top nav a.hide-sm { display: none; }
+    .top-right, .top nav { gap: 16px; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding-inline: 16px; }
+    .lede { font-size: 17px; }
+    .btn { width: 100%; justify-content: center; }
+    .panel { padding: 16px 16px 8px; }
+    .state { min-width: 0; }
+    .top nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero-band">
+  <!-- orbits, stars and a cratered planet, like the app's background -->
+  <div class="space" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="none" style="inset:0;width:100%;height:100%">
+      <g fill="none" stroke="#BAFC00" stroke-width="1.6" vector-effect="non-scaling-stroke">
+        <ellipse cx="1150" cy="260" rx="980" ry="190" transform="rotate(-14 1150 260)" vector-effect="non-scaling-stroke"/>
+        <ellipse cx="420" cy="880" rx="1100" ry="200" transform="rotate(-7 420 880)" vector-effect="non-scaling-stroke"/>
+        <ellipse cx="1480" cy="150" rx="320" ry="90" transform="rotate(26 1480 150)" vector-effect="non-scaling-stroke"/>
+      </g>
+    </svg>
+    <svg class="stars" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="inset:0;width:100%;height:100%">
+      <g class="star">
+        <path d="M60 300q0 14 14 14q-14 0-14 14q0-14-14-14q14 0 14-14z"/>
+        <path d="M1490 60q0 20 20 20q-20 0-20 20q0-20-20-20q20 0 20-20z"/>
+        <path d="M760 40q0 9 9 9q-9 0-9 9q0-9-9-9q9 0 9-9z"/>
+        <path d="M1530 700q0 15 15 15q-15 0-15 15q0-15-15-15q15 0 15-15z"/>
+        <path d="M640 820q0 8 8 8q-8 0-8 8q0-8-8-8q8 0 8-8z"/>
+        <circle cx="430" cy="120" r="4"/><circle cx="1000" cy="160" r="3"/><circle cx="1330" cy="420" r="3.5"/>
+        <circle cx="210" cy="620" r="3"/><circle cx="880" cy="760" r="3"/>
+      </g>
+    </svg>
+    <svg viewBox="0 0 200 200" style="width:300px;height:300px;left:-120px;bottom:-150px">
+      <circle cx="100" cy="100" r="100" fill="#0231CC"/>
+      <g fill="#fff" stroke="#0231CC" stroke-width="2.5">
+        <circle cx="62" cy="58" r="20"/><circle cx="112" cy="40" r="12"/><circle cx="142" cy="84" r="24"/>
+        <circle cx="78" cy="112" r="14"/><circle cx="46" cy="148" r="18"/><circle cx="114" cy="150" r="16"/>
+      </g>
+      <g fill="#0231CC"><circle cx="66" cy="62" r="12"/><circle cx="146" cy="88" r="15"/><circle cx="50" cy="152" r="11"/><circle cx="117" cy="153" r="10"/></g>
+      <circle cx="92" cy="92" r="86" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="2 6"/>
+    </svg>
+  </div>
+
+  <header class="wrap top">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="40" height="40"><span><b>Satellite</b><small>DRIVER UPDATER</small></span></a>
+    <div class="top-right">
+      <nav aria-label="Page">
+        <a href="#features" class="hide-sm" data-i18n="nav.features">Features</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+        <a href="#notes" class="hide-sm" data-i18n="nav.notes">Patch notes</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+        <a href="https://github.com/ItsBryFrost/Satellite" class="gh hide-sm"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>GitHub</a>
+      </nav>
+      <div class="lang">
+        <button class="lang-btn" type="button" id="lang-btn" aria-haspopup="true" aria-expanded="false" data-i18n-aria="lang.label" aria-label="Language">
+          <span class="flag" id="lang-flag" aria-hidden="true"></span>
+          <span id="lang-code">EN</span>
+          <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="lang-menu" id="lang-menu" role="menu" hidden>
+          <li role="none"><button type="button" role="menuitemradio" data-lang="en"><span class="flag" data-flag="en" aria-hidden="true"></span>English</button></li>
+          <li role="none"><button type="button" role="menuitemradio" data-lang="pt"><span class="flag" data-flag="pt" aria-hidden="true"></span>Português</button></li>
+          <li role="none"><button type="button" role="menuitemradio" data-lang="es"><span class="flag" data-flag="es" aria-hidden="true"></span>Español</button></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap hero">
+      <div>
+        <h1 data-i18n-html="hero.title">Keep your PC<br> in perfect orbit</h1>
+        <p class="tagline" data-i18n="hero.tagline">Scan · Update · Liftoff</p>
+        <p class="lede" data-i18n="hero.lede">Satellite finds outdated and missing drivers on your PC and updates them in one click, straight from Windows Update, NVIDIA and AMD. Free and open source, with no paywalls ever.</p>
+        <div class="cta">
+          <a class="btn js-download" href="https://github.com/ItsBryFrost/Satellite/releases/latest">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="cta.download">Download for Windows</span>
+          </a>
+          <span class="cta-meta"><span class="js-version">Free</span> · <span data-i18n="cta.os">Windows 10 and 11</span> · <a href="https://github.com/ItsBryFrost/Satellite" data-i18n="cta.source">Source code</a></span>
+        </div>
+      </div>
+
+      <div class="panel" id="demo" data-phase="idle" data-i18n-aria="panel.aria" aria-label="Example: a Satellite scan">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" id="demo-title">Scan results</div>
+            <div class="panel-sub" id="demo-sub">3 devices</div>
+          </div>
+          <button class="panel-btn" type="button" id="demo-run">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+            <span>Scan now</span>
+          </button>
+        </div>
+        <div class="radar" aria-hidden="true"></div>
+        <ul class="rows">
+          <li class="row">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+            <div><div class="row-name">NVIDIA GeForce RTX 4070</div><div class="row-note" data-row-note="0"></div></div>
+            <span class="state" data-row-state="0"></span>
+          </li>
+          <li class="row">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
+            <div><div class="row-name">AMD Chipset Software</div><div class="row-note" data-row-note="1"></div></div>
+            <span class="state" data-row-state="1"></span>
+          </li>
+          <li class="row">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></span>
+            <div><div class="row-name">Realtek USB Audio</div><div class="row-note" data-row-note="2"></div></div>
+            <span class="state" data-row-state="2"></span>
+          </li>
+        </ul>
+        <div class="panel-foot" id="demo-foot" aria-live="polite">Press Scan now to see it run.</div>
+      </div>
+    </section>
+
+    <section class="wrap shot" aria-label="Screenshot">
+      <figure>
+        <img src="updates.png" width="1475" height="950" data-i18n-alt="shot.alt" alt="Satellite's scan results: AMD Chipset Software and an NVIDIA GeForce RTX 4090 with newer versions available, each with an Update button, and a list of up-to-date devices below.">
+        <figcaption data-i18n="shot.caption">After a scan, Satellite lists every driver that has a newer version, shows what you have and what's new, and updates them one at a time or all together.</figcaption>
+      </figure>
+    </section>
+  </main>
+</div>
+
+<section class="sources" aria-labelledby="sources-h">
+  <div class="space" aria-hidden="true">
+    <svg viewBox="0 0 1600 400" preserveAspectRatio="none" style="inset:0;width:100%;height:100%">
+      <ellipse cx="1200" cy="60" rx="900" ry="120" transform="rotate(-6 1200 60)" fill="none" stroke="#BAFC00" stroke-opacity=".55" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </div>
+  <div class="wrap">
+    <h2 id="sources-h" data-i18n="src.h">Drivers from the people who make them</h2>
+    <p class="sub" data-i18n="src.sub">No mystery driver database. Satellite only installs drivers from three official sources, and checks each download's signature before it runs.</p>
+    <div class="src-grid">
+      <div class="src"><h3>Windows Update</h3><p data-i18n="src.wu">Microsoft-signed drivers for almost every device in your PC: network, audio, USB, Bluetooth, storage and more.</p></div>
+      <div class="src"><h3>NVIDIA</h3><p data-i18n="src.nv">The newest GeForce Game Ready driver for your exact graphics card, usually weeks ahead of Windows Update.</p></div>
+      <div class="src"><h3>AMD</h3><p data-i18n="src.amd">AMD Software: Adrenalin Edition for Radeon graphics, and AMD Chipset Software for Ryzen PCs.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap features" id="features">
+  <h2 data-i18n="feat.title">Everything a driver updater should do, nothing it shouldn't</h2>
+  <div class="feature">
+    <h3 data-i18n="feat.scan.h">One-click scan</h3>
+    <div>
+      <p data-i18n="feat.scan.p1">Press Scan Now and Satellite checks every device in your PC: graphics, chipset, network, audio, USB, Bluetooth and the rest. Results show what you have, what's new, and where it comes from.</p>
+      <p data-i18n="feat.scan.p2">Update a single driver, or press Update All and let it work through the list.</p>
+    </div>
+  </div>
+  <div class="feature">
+    <h3 data-i18n="feat.safe.h">A safety net every time</h3>
+    <div>
+      <p data-i18n="feat.safe.p1">Before anything changes, Satellite creates a System Restore point and backs up the driver you have now. If a new driver gives you trouble, you can roll back in a couple of clicks.</p>
+      <p data-i18n="feat.safe.p2">After installing, it checks the new version is really there, so a cancelled installer is never reported as a success.</p>
+    </div>
+  </div>
+  <div class="feature">
+    <h3 data-i18n="feat.free.h">Free, for real</h3>
+    <div>
+      <p data-i18n="feat.free.p1">No Pro version, no download speed limits, no "register to update" button, no ads and no account. Satellite is open source under the GPL-3.0 license, so anyone can read exactly what it does.</p>
+    </div>
+  </div>
+  <div class="feature">
+    <h3 data-i18n="feat.hw.h">Hardware Info and Tools</h3>
+    <div>
+      <p data-i18n="feat.hw.p1">See your processor, graphics card, memory, motherboard, BIOS and drives at a glance, plus quick access to restore points, driver backups and Device Manager.</p>
+    </div>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="space" aria-hidden="true">
+    <svg viewBox="0 0 1600 500" preserveAspectRatio="none" style="inset:0;width:100%;height:100%">
+      <ellipse cx="300" cy="520" rx="900" ry="140" transform="rotate(-6 300 520)" fill="none" stroke="#BAFC00" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </div>
+  <div class="wrap install-grid">
+    <div>
+      <h2 data-i18n="install.h">Install</h2>
+      <p class="intro" data-i18n="install.intro">About a minute. Scanning works right away; Satellite asks for administrator rights only when it installs a driver.</p>
+      <a class="btn js-download" href="https://github.com/ItsBryFrost/Satellite/releases/latest">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="cta.download">Download for Windows</span>
+      </a>
+    </div>
+    <ol class="howto">
+      <li><div><strong data-i18n="s1.h">Download Satellite</strong><span class="js-file">It's a single .exe file. No installer needed.</span></div></li>
+      <li>
+        <div>
+          <strong data-i18n="s2.h">Run it</strong>
+          <span data-i18n="s2.p">Windows may show a blue box saying it protected your PC. That's because Satellite is new and not yet code-signed.</span>
+          <div class="smartscreen" data-i18n-html="s2.tip">Click <b>More info</b>, then <b>Run anyway</b>.</div>
+        </div>
+      </li>
+      <li><div><strong data-i18n="s3.h">Press Scan Now</strong><span data-i18n="s3.p">Satellite checks your drivers and shows which ones have updates. Click Update or Update All.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap faq" id="notes" hidden>
+  <div class="faq-grid">
+    <div>
+      <h2 data-i18n="notes.h">Patch notes</h2>
+      <p class="notes-sub" data-i18n="notes.sub">What changed in each version of Satellite.</p>
+    </div>
+    <div>
+      <div id="notes-list"></div>
+      <button type="button" class="notes-more" id="notes-more" aria-controls="notes-list" hidden></button>
+    </div>
+  </div>
+</section>
+
+<section class="wrap faq" id="faq">
+  <div class="faq-grid">
+    <h2 data-i18n="faq.h">Questions</h2>
+    <div>
+      <details>
+        <summary data-i18n="faq.free.q">Is it really free?</summary>
+        <p data-i18n="faq.free.a">Yes. Every feature is free, forever: no trial, no Pro tier, no speed limits, no ads. The full source code is on GitHub.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq.where.q">Where do the drivers come from?</summary>
+        <p data-i18n="faq.where.a">Only from Windows Update, NVIDIA and AMD. Satellite never uses third-party driver mirrors, and it refuses any NVIDIA or AMD download that isn't signed by that company.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq.safe.q">Is it safe to update drivers?</summary>
+        <p data-i18n="faq.safe.a">Usually, yes, and Satellite makes it safer. It creates a System Restore point and backs up your current driver first, so you can always go back. If your PC works perfectly, there's no need to update everything at once.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq.data.q">Does it collect my data?</summary>
+        <p data-i18n="faq.data.a">No. There's no account and no tracking. To check for updates, Satellite sends your graphics card's device ID to NVIDIA or AMD, and Windows Update works the way it always does.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq.warn.q">Why does Windows warn me about it?</summary>
+        <p data-i18n="faq.warn.a">Windows SmartScreen warns about any app that isn't code-signed and hasn't been downloaded by many people yet. You can read every line of Satellite's code on GitHub, or build it yourself.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq.admin.q">Why does it ask for administrator rights?</summary>
+        <p data-i18n="faq.admin.a">Windows only lets administrators install drivers and create restore points. Scanning doesn't need it, so Satellite only asks when you press Update.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <span data-i18n="footer.tagline">Satellite Driver Updater · Free and open source (GPL-3.0)</span>
+    <nav aria-label="Links">
+      <a href="https://github.com/ItsBryFrost/Satellite" data-i18n="footer.source">Source code</a>
+      <a href="https://github.com/ItsBryFrost/Satellite/issues/new" data-i18n="footer.report">Report a problem</a>
+      <a href="https://github.com/ItsBryFrost/Satellite/releases" data-i18n="footer.versions">All versions</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var REPO = "ItsBryFrost/Satellite";
+
+  // ---------- Languages ----------
+  var STRINGS = {
+    en: {
+      "meta.title": "Satellite Driver Updater for Windows",
+      "meta.desc": "Satellite finds outdated drivers on your Windows PC and updates them in one click, from Windows Update, NVIDIA and AMD. Free and open source.",
+      "nav.features": "Features", "nav.install": "Install", "nav.notes": "Patch notes", "nav.faq": "FAQ", "lang.label": "Language",
+      "hero.title": "Keep your PC<br> in perfect orbit", "hero.tagline": "Scan · Update · Liftoff",
+      "hero.lede": "Satellite finds outdated and missing drivers on your PC and updates them in one click, straight from Windows Update, NVIDIA and AMD. Free and open source, with no paywalls ever.",
+      "cta.download": "Download for Windows", "cta.free": "Free", "cta.freeVersion": "Free, version {v}", "cta.os": "Windows 10 and 11", "cta.source": "Source code",
+      "panel.aria": "Example: a Satellite scan", "panel.title": "Scan results", "panel.devices": "3 devices",
+      "panel.scan": "Scan now", "panel.scanning": "Scanning", "panel.updateAll": "Update all", "panel.updating": "Updating", "panel.again": "Scan again",
+      "panel.found": "2 drivers need an update", "panel.allGood": "All systems go!",
+      "row.current": "Current {v}", "row.new": "{v}", "row.ok": "Up to date",
+      "st.update": "Update", "st.waiting": "Waiting", "st.dl": "Downloading {n}%", "st.installing": "Installing", "st.done": "Updated ✓", "st.ok": "✓",
+      "foot.idle": "Press Scan now to see it run.", "foot.scanning": "Checking Windows Update, NVIDIA and AMD…",
+      "foot.found": "Restore point and backup are made before anything changes.", "foot.restore": "Restore point created.", "foot.done": "Every driver is up to date.",
+      "shot.alt": "Satellite's scan results: AMD Chipset Software and an NVIDIA GeForce RTX 4090 with newer versions available, each with an Update button, and a list of up-to-date devices below.",
+      "shot.caption": "After a scan, Satellite lists every driver that has a newer version, shows what you have and what's new, and updates them one at a time or all together.",
+      "src.h": "Drivers from the people who make them",
+      "src.sub": "No mystery driver database. Satellite only installs drivers from three official sources, and checks each download's signature before it runs.",
+      "src.wu": "Microsoft-signed drivers for almost every device in your PC: network, audio, USB, Bluetooth, storage and more.",
+      "src.nv": "The newest GeForce Game Ready driver for your exact graphics card, usually weeks ahead of Windows Update.",
+      "src.amd": "AMD Software: Adrenalin Edition for Radeon graphics, and AMD Chipset Software for Ryzen PCs.",
+      "feat.title": "Everything a driver updater should do, nothing it shouldn't",
+      "feat.scan.h": "One-click scan",
+      "feat.scan.p1": "Press Scan Now and Satellite checks every device in your PC: graphics, chipset, network, audio, USB, Bluetooth and the rest. Results show what you have, what's new, and where it comes from.",
+      "feat.scan.p2": "Update a single driver, or press Update All and let it work through the list.",
+      "feat.safe.h": "A safety net every time",
+      "feat.safe.p1": "Before anything changes, Satellite creates a System Restore point and backs up the driver you have now. If a new driver gives you trouble, you can roll back in a couple of clicks.",
+      "feat.safe.p2": "After installing, it checks the new version is really there, so a cancelled installer is never reported as a success.",
+      "feat.free.h": "Free, for real",
+      "feat.free.p1": "No Pro version, no download speed limits, no \"register to update\" button, no ads and no account. Satellite is open source under the GPL-3.0 license, so anyone can read exactly what it does.",
+      "feat.hw.h": "Hardware Info and Tools",
+      "feat.hw.p1": "See your processor, graphics card, memory, motherboard, BIOS and drives at a glance, plus quick access to restore points, driver backups and Device Manager.",
+      "install.h": "Install", "install.intro": "About a minute. Scanning works right away; Satellite asks for administrator rights only when it installs a driver.",
+      "s1.h": "Download Satellite", "s1.p": "It's a single .exe file. No installer needed.", "s1.file": "{name}, {mb} MB. No installer needed.",
+      "s2.h": "Run it", "s2.p": "Windows may show a blue box saying it protected your PC. That's because Satellite is new and not yet code-signed.",
+      "s2.tip": "Click <b>More info</b>, then <b>Run anyway</b>.",
+      "s3.h": "Press Scan Now", "s3.p": "Satellite checks your drivers and shows which ones have updates. Click Update or Update All.",
+      "notes.h": "Patch notes", "notes.sub": "What changed in each version of Satellite.",
+      "notes.version": "Version {v}", "notes.latest": "Latest", "notes.more": "Show {n} older versions", "notes.less": "Show fewer",
+      "faq.h": "Questions",
+      "faq.free.q": "Is it really free?", "faq.free.a": "Yes. Every feature is free, forever: no trial, no Pro tier, no speed limits, no ads. The full source code is on GitHub.",
+      "faq.where.q": "Where do the drivers come from?", "faq.where.a": "Only from Windows Update, NVIDIA and AMD. Satellite never uses third-party driver mirrors, and it refuses any NVIDIA or AMD download that isn't signed by that company.",
+      "faq.safe.q": "Is it safe to update drivers?", "faq.safe.a": "Usually, yes, and Satellite makes it safer. It creates a System Restore point and backs up your current driver first, so you can always go back. If your PC works perfectly, there's no need to update everything at once.",
+      "faq.data.q": "Does it collect my data?", "faq.data.a": "No. There's no account and no tracking. To check for updates, Satellite sends your graphics card's device ID to NVIDIA or AMD, and Windows Update works the way it always does.",
+      "faq.warn.q": "Why does Windows warn me about it?", "faq.warn.a": "Windows SmartScreen warns about any app that isn't code-signed and hasn't been downloaded by many people yet. You can read every line of Satellite's code on GitHub, or build it yourself.",
+      "faq.admin.q": "Why does it ask for administrator rights?", "faq.admin.a": "Windows only lets administrators install drivers and create restore points. Scanning doesn't need it, so Satellite only asks when you press Update.",
+      "footer.tagline": "Satellite Driver Updater · Free and open source (GPL-3.0)", "footer.source": "Source code", "footer.report": "Report a problem", "footer.versions": "All versions"
+    },
+    pt: {
+      "meta.title": "Satellite Driver Updater para Windows",
+      "meta.desc": "O Satellite encontra drivers desatualizados no seu PC com Windows e atualiza com um clique, pelo Windows Update, NVIDIA e AMD. Grátis e de código aberto.",
+      "nav.features": "Recursos", "nav.install": "Instalar", "nav.notes": "Notas de atualização", "nav.faq": "Perguntas", "lang.label": "Idioma",
+      "hero.title": "Seu PC sempre<br> em órbita perfeita", "hero.tagline": "Escanear · Atualizar · Decolar",
+      "hero.lede": "O Satellite encontra drivers desatualizados e faltando no seu PC e atualiza com um clique, direto do Windows Update, da NVIDIA e da AMD. Grátis e de código aberto, sem nada pago, nunca.",
+      "cta.download": "Baixar para Windows", "cta.free": "Grátis", "cta.freeVersion": "Grátis, versão {v}", "cta.os": "Windows 10 e 11", "cta.source": "Código-fonte",
+      "panel.aria": "Exemplo: um escaneamento do Satellite", "panel.title": "Resultado do escaneamento", "panel.devices": "3 dispositivos",
+      "panel.scan": "Escanear", "panel.scanning": "Escaneando", "panel.updateAll": "Atualizar tudo", "panel.updating": "Atualizando", "panel.again": "Escanear de novo",
+      "panel.found": "2 drivers precisam de atualização", "panel.allGood": "Tudo pronto para decolar!",
+      "row.current": "Atual {v}", "row.new": "{v}", "row.ok": "Atualizado",
+      "st.update": "Atualizar", "st.waiting": "Na fila", "st.dl": "Baixando {n}%", "st.installing": "Instalando", "st.done": "Atualizado ✓", "st.ok": "✓",
+      "foot.idle": "Clique em Escanear para ver funcionando.", "foot.scanning": "Consultando Windows Update, NVIDIA e AMD…",
+      "foot.found": "Um ponto de restauração e um backup são criados antes de qualquer mudança.", "foot.restore": "Ponto de restauração criado.", "foot.done": "Todos os drivers estão atualizados.",
+      "shot.alt": "Resultado do escaneamento do Satellite: AMD Chipset Software e uma NVIDIA GeForce RTX 4090 com versões novas disponíveis, cada uma com um botão Atualizar, e a lista de dispositivos atualizados abaixo.",
+      "shot.caption": "Depois de escanear, o Satellite lista cada driver com versão nova, mostra o que você tem e o que há de novo, e atualiza um por um ou todos juntos.",
+      "src.h": "Drivers de quem faz o hardware",
+      "src.sub": "Nada de banco de drivers misterioso. O Satellite só instala drivers de três fontes oficiais e confere a assinatura de cada download antes de rodar.",
+      "src.wu": "Drivers assinados pela Microsoft para quase todo dispositivo do seu PC: rede, áudio, USB, Bluetooth, armazenamento e mais.",
+      "src.nv": "O driver GeForce Game Ready mais novo para a sua placa de vídeo, geralmente semanas antes do Windows Update.",
+      "src.amd": "AMD Software: Adrenalin Edition para placas Radeon e AMD Chipset Software para PCs com Ryzen.",
+      "feat.title": "Tudo que um atualizador de drivers deve fazer, e nada que não deve",
+      "feat.scan.h": "Escaneamento com um clique",
+      "feat.scan.p1": "Clique em Escanear e o Satellite verifica cada dispositivo do seu PC: vídeo, chipset, rede, áudio, USB, Bluetooth e o resto. O resultado mostra o que você tem, o que há de novo e de onde vem.",
+      "feat.scan.p2": "Atualize um driver só, ou clique em Atualizar tudo e deixe ele trabalhar na lista.",
+      "feat.safe.h": "Uma rede de segurança sempre",
+      "feat.safe.p1": "Antes de qualquer mudança, o Satellite cria um ponto de restauração do sistema e faz backup do driver atual. Se um driver novo der problema, você volta em poucos cliques.",
+      "feat.safe.p2": "Depois de instalar, ele confere se a versão nova está mesmo lá, então um instalador cancelado nunca aparece como sucesso.",
+      "feat.free.h": "Grátis de verdade",
+      "feat.free.p1": "Sem versão Pro, sem limite de velocidade, sem botão \"registre para atualizar\", sem anúncios e sem conta. O Satellite é de código aberto sob a licença GPL-3.0, então qualquer um pode ver exatamente o que ele faz.",
+      "feat.hw.h": "Informações de hardware e Ferramentas",
+      "feat.hw.p1": "Veja processador, placa de vídeo, memória, placa-mãe, BIOS e discos num relance, além de atalhos para pontos de restauração, backups de drivers e o Gerenciador de Dispositivos.",
+      "install.h": "Instalar", "install.intro": "Cerca de um minuto. O escaneamento funciona na hora; o Satellite só pede permissão de administrador quando instala um driver.",
+      "s1.h": "Baixe o Satellite", "s1.p": "É um único arquivo .exe. Não precisa instalar.", "s1.file": "{name}, {mb} MB. Não precisa instalar.",
+      "s2.h": "Execute", "s2.p": "O Windows pode mostrar uma caixa azul dizendo que protegeu seu PC. Isso acontece porque o Satellite é novo e ainda não tem assinatura digital.",
+      "s2.tip": "Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.",
+      "s3.h": "Clique em Escanear", "s3.p": "O Satellite verifica seus drivers e mostra quais têm atualização. Clique em Atualizar ou Atualizar tudo.",
+      "notes.h": "Notas de atualização", "notes.sub": "O que mudou em cada versão do Satellite.",
+      "notes.version": "Versão {v}", "notes.latest": "Mais recente", "notes.more": "Mostrar {n} versões anteriores", "notes.less": "Mostrar menos",
+      "faq.h": "Perguntas",
+      "faq.free.q": "É grátis mesmo?", "faq.free.a": "Sim. Todos os recursos são grátis, para sempre: sem período de teste, sem versão Pro, sem limite de velocidade, sem anúncios. O código-fonte completo está no GitHub.",
+      "faq.where.q": "De onde vêm os drivers?", "faq.where.a": "Só do Windows Update, da NVIDIA e da AMD. O Satellite nunca usa espelhos de terceiros e recusa qualquer download da NVIDIA ou da AMD que não seja assinado pela empresa.",
+      "faq.safe.q": "É seguro atualizar drivers?", "faq.safe.a": "Normalmente sim, e o Satellite deixa mais seguro. Ele cria um ponto de restauração e faz backup do driver atual antes, então você sempre pode voltar. Se o seu PC funciona perfeitamente, não precisa atualizar tudo de uma vez.",
+      "faq.data.q": "Ele coleta meus dados?", "faq.data.a": "Não. Não tem conta nem rastreamento. Para procurar atualizações, o Satellite envia o ID da sua placa de vídeo para a NVIDIA ou a AMD, e o Windows Update funciona como sempre.",
+      "faq.warn.q": "Por que o Windows mostra um aviso?", "faq.warn.a": "O Windows SmartScreen avisa sobre qualquer app sem assinatura digital que ainda não foi baixado por muita gente. Você pode ler cada linha do código do Satellite no GitHub ou compilar você mesmo.",
+      "faq.admin.q": "Por que ele pede permissão de administrador?", "faq.admin.a": "O Windows só deixa administradores instalarem drivers e criarem pontos de restauração. Escanear não precisa disso, então o Satellite só pede quando você clica em Atualizar.",
+      "footer.tagline": "Satellite Driver Updater · Grátis e de código aberto (GPL-3.0)", "footer.source": "Código-fonte", "footer.report": "Relatar um problema", "footer.versions": "Todas as versões"
+    },
+    es: {
+      "meta.title": "Satellite Driver Updater para Windows",
+      "meta.desc": "Satellite encuentra drivers desactualizados en tu PC con Windows y los actualiza con un clic, desde Windows Update, NVIDIA y AMD. Gratis y de código abierto.",
+      "nav.features": "Funciones", "nav.install": "Instalar", "nav.notes": "Notas de la versión", "nav.faq": "Preguntas", "lang.label": "Idioma",
+      "hero.title": "Tu PC siempre<br> en órbita perfecta", "hero.tagline": "Escanear · Actualizar · Despegar",
+      "hero.lede": "Satellite encuentra drivers desactualizados y faltantes en tu PC y los actualiza con un clic, directamente desde Windows Update, NVIDIA y AMD. Gratis y de código abierto, sin pagos, nunca.",
+      "cta.download": "Descargar para Windows", "cta.free": "Gratis", "cta.freeVersion": "Gratis, versión {v}", "cta.os": "Windows 10 y 11", "cta.source": "Código fuente",
+      "panel.aria": "Ejemplo: un escaneo de Satellite", "panel.title": "Resultados del escaneo", "panel.devices": "3 dispositivos",
+      "panel.scan": "Escanear", "panel.scanning": "Escaneando", "panel.updateAll": "Actualizar todo", "panel.updating": "Actualizando", "panel.again": "Escanear de nuevo",
+      "panel.found": "2 drivers necesitan actualización", "panel.allGood": "¡Todo listo para despegar!",
+      "row.current": "Actual {v}", "row.new": "{v}", "row.ok": "Actualizado",
+      "st.update": "Actualizar", "st.waiting": "En espera", "st.dl": "Descargando {n} %", "st.installing": "Instalando", "st.done": "Actualizado ✓", "st.ok": "✓",
+      "foot.idle": "Presiona Escanear para verlo en acción.", "foot.scanning": "Consultando Windows Update, NVIDIA y AMD…",
+      "foot.found": "Se crea un punto de restauración y una copia de seguridad antes de cambiar nada.", "foot.restore": "Punto de restauración creado.", "foot.done": "Todos los drivers están al día.",
+      "shot.alt": "Resultados del escaneo de Satellite: AMD Chipset Software y una NVIDIA GeForce RTX 4090 con versiones nuevas disponibles, cada una con un botón Actualizar, y la lista de dispositivos al día debajo.",
+      "shot.caption": "Después de escanear, Satellite muestra cada driver con una versión nueva, lo que tienes y lo que hay de nuevo, y los actualiza uno por uno o todos juntos.",
+      "src.h": "Drivers de quienes fabrican el hardware",
+      "src.sub": "Nada de bases de datos misteriosas. Satellite solo instala drivers de tres fuentes oficiales y verifica la firma de cada descarga antes de ejecutarla.",
+      "src.wu": "Drivers firmados por Microsoft para casi todos los dispositivos de tu PC: red, audio, USB, Bluetooth, almacenamiento y más.",
+      "src.nv": "El driver GeForce Game Ready más reciente para tu tarjeta gráfica exacta, normalmente semanas antes que Windows Update.",
+      "src.amd": "AMD Software: Adrenalin Edition para gráficas Radeon y AMD Chipset Software para PC con Ryzen.",
+      "feat.title": "Todo lo que un actualizador de drivers debe hacer, y nada de lo que no",
+      "feat.scan.h": "Escaneo con un clic",
+      "feat.scan.p1": "Presiona Escanear y Satellite revisa cada dispositivo de tu PC: gráficos, chipset, red, audio, USB, Bluetooth y el resto. Los resultados muestran lo que tienes, lo que hay de nuevo y de dónde viene.",
+      "feat.scan.p2": "Actualiza un solo driver o presiona Actualizar todo y deja que recorra la lista.",
+      "feat.safe.h": "Una red de seguridad siempre",
+      "feat.safe.p1": "Antes de cambiar nada, Satellite crea un punto de restauración del sistema y una copia del driver que tienes ahora. Si un driver nuevo da problemas, vuelves atrás en un par de clics.",
+      "feat.safe.p2": "Después de instalar, comprueba que la versión nueva realmente esté ahí, así un instalador cancelado nunca aparece como éxito.",
+      "feat.free.h": "Gratis de verdad",
+      "feat.free.p1": "Sin versión Pro, sin límites de velocidad, sin botón de \"regístrate para actualizar\", sin anuncios y sin cuenta. Satellite es de código abierto bajo la licencia GPL-3.0, así que cualquiera puede ver exactamente lo que hace.",
+      "feat.hw.h": "Información de hardware y Herramientas",
+      "feat.hw.p1": "Mira tu procesador, tarjeta gráfica, memoria, placa base, BIOS y discos de un vistazo, además de accesos a puntos de restauración, copias de drivers y el Administrador de dispositivos.",
+      "install.h": "Instalar", "install.intro": "Más o menos un minuto. El escaneo funciona al instante; Satellite solo pide permisos de administrador cuando instala un driver.",
+      "s1.h": "Descarga Satellite", "s1.p": "Es un solo archivo .exe. No necesita instalación.", "s1.file": "{name}, {mb} MB. No necesita instalación.",
+      "s2.h": "Ejecútalo", "s2.p": "Windows puede mostrar un cuadro azul diciendo que protegió tu PC. Es porque Satellite es nuevo y todavía no tiene firma digital.",
+      "s2.tip": "Haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>.",
+      "s3.h": "Presiona Escanear", "s3.p": "Satellite revisa tus drivers y muestra cuáles tienen actualizaciones. Haz clic en Actualizar o Actualizar todo.",
+      "notes.h": "Notas de la versión", "notes.sub": "Qué cambió en cada versión de Satellite.",
+      "notes.version": "Versión {v}", "notes.latest": "Más reciente", "notes.more": "Mostrar {n} versiones anteriores", "notes.less": "Mostrar menos",
+      "faq.h": "Preguntas",
+      "faq.free.q": "¿De verdad es gratis?", "faq.free.a": "Sí. Todas las funciones son gratis, para siempre: sin prueba, sin versión Pro, sin límites de velocidad, sin anuncios. El código fuente completo está en GitHub.",
+      "faq.where.q": "¿De dónde vienen los drivers?", "faq.where.a": "Solo de Windows Update, NVIDIA y AMD. Satellite nunca usa espejos de terceros y rechaza cualquier descarga de NVIDIA o AMD que no esté firmada por esa empresa.",
+      "faq.safe.q": "¿Es seguro actualizar drivers?", "faq.safe.a": "Normalmente sí, y Satellite lo hace más seguro. Primero crea un punto de restauración y una copia de tu driver actual, así siempre puedes volver atrás. Si tu PC funciona perfectamente, no hace falta actualizar todo a la vez.",
+      "faq.data.q": "¿Recopila mis datos?", "faq.data.a": "No. No hay cuenta ni seguimiento. Para buscar actualizaciones, Satellite envía el ID de tu tarjeta gráfica a NVIDIA o AMD, y Windows Update funciona como siempre.",
+      "faq.warn.q": "¿Por qué Windows muestra una advertencia?", "faq.warn.a": "Windows SmartScreen advierte sobre cualquier app que no tenga firma digital y que todavía no hayan descargado muchas personas. Puedes leer cada línea del código de Satellite en GitHub o compilarlo tú mismo.",
+      "faq.admin.q": "¿Por qué pide permisos de administrador?", "faq.admin.a": "Windows solo permite a los administradores instalar drivers y crear puntos de restauración. Escanear no lo necesita, así que Satellite solo lo pide cuando presionas Actualizar.",
+      "footer.tagline": "Satellite Driver Updater · Gratis y de código abierto (GPL-3.0)", "footer.source": "Código fuente", "footer.report": "Reportar un problema", "footer.versions": "Todas las versiones"
+    }
+  };
+  var FLAGS = {
+    en: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#b22234"/><path d="M0 1.6h20M0 3.7h20M0 5.9h20M0 8.1h20M0 10.3h20M0 12.4h20" stroke="#fff" stroke-width="1.08"/><rect width="9" height="7.5" fill="#3c3b6e"/></svg>',
+    pt: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#009c3b"/><path d="M10 1.6 18 7l-8 5.4L2 7z" fill="#ffdf00"/><circle cx="10" cy="7" r="3.1" fill="#002776"/><path d="M7.1 6.3c2-.5 4-.2 5.8.9" stroke="#fff" stroke-width=".5" fill="none"/></svg>',
+    es: '<svg viewBox="0 0 20 14"><rect width="20" height="14" fill="#aa151b"/><rect y="3.5" width="20" height="7" fill="#f1bf00"/></svg>'
+  };
+  var CODES = { en: "EN", pt: "PT", es: "ES" };
+  var HTML_LANG = { en: "en", pt: "pt-BR", es: "es" };
+
+  function pickLanguage() {
+    var saved = null;
+    try { saved = localStorage.getItem("satellite.lang"); } catch (e) {}
+    if (saved && STRINGS[saved]) return saved;
+    var wanted = (navigator.languages || [navigator.language || "en"]);
+    for (var i = 0; i < wanted.length; i++) {
+      var code = String(wanted[i]).slice(0, 2).toLowerCase();
+      if (STRINGS[code]) return code;
+    }
+    return "en";
+  }
+
+  var lang = pickLanguage();
+  function t(key, vars) {
+    var text = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;
+    for (var name in vars || {}) text = text.replace("{" + name + "}", vars[name]);
+    return text;
+  }
+
+  var release = null; // filled in once GitHub answers
+
+  function applyLanguage() {
+    document.documentElement.lang = HTML_LANG[lang];
+    document.title = t("meta.title");
+    document.querySelector('meta[name="description"]').setAttribute("content", t("meta.desc"));
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (el) { el.alt = t(el.dataset.i18nAlt); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    document.getElementById("lang-flag").innerHTML = FLAGS[lang];
+    document.getElementById("lang-code").textContent = CODES[lang];
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.lang === lang)); });
+    document.querySelector(".js-version").textContent = release ? t("cta.freeVersion", { v: release.version }) : t("cta.free");
+    document.querySelector(".js-file").textContent = release ? t("s1.file", { name: release.file, mb: release.mb }) : t("s1.p");
+    demo.render();
+    renderNotes();
+  }
+
+  // Language menu
+  var langBtn = document.getElementById("lang-btn");
+  var langMenu = document.getElementById("lang-menu");
+  document.querySelectorAll("[data-flag]").forEach(function (el) { el.innerHTML = FLAGS[el.dataset.flag]; });
+  function setMenu(open) {
+    langMenu.hidden = !open;
+    langBtn.setAttribute("aria-expanded", String(open));
+    if (open) (langMenu.querySelector('[aria-checked="true"]') || langMenu.querySelector("button")).focus();
+  }
+  langBtn.addEventListener("click", function () { setMenu(langMenu.hidden); });
+  langMenu.addEventListener("click", function (e) {
+    var item = e.target.closest("[data-lang]");
+    if (!item) return;
+    lang = item.dataset.lang;
+    try { localStorage.setItem("satellite.lang", lang); } catch (err) {}
+    setMenu(false);
+    langBtn.focus();
+    applyLanguage();
+  });
+  langMenu.addEventListener("keydown", function (e) {
+    var items = Array.prototype.slice.call(langMenu.querySelectorAll("button"));
+    var i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !langMenu.hidden) { setMenu(false); langBtn.focus(); }
+  });
+  document.addEventListener("click", function (e) {
+    if (!langMenu.hidden && !e.target.closest(".lang")) setMenu(false);
+  });
+
+  // ---------- Demo: a mini scan that finds two updates and installs them ----------
+  var demo = (function () {
+    var panel = document.getElementById("demo");
+    var btn = document.getElementById("demo-run");
+    var label = btn.querySelector("span");
+    var title = document.getElementById("demo-title");
+    var sub = document.getElementById("demo-sub");
+    var foot = document.getElementById("demo-foot");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var DEVICES = [
+      { cur: "610.88", next: "621.47" },
+      { cur: "7.12.04.858", next: "8.11.26.148" },
+      { cur: null, next: null }
+    ];
+    var timers = [];
+    // Everything shown is kept as keys, so a language switch mid-run keeps up.
+    var state = { phase: "idle", rows: ["hidden", "hidden", "hidden"], pct: [0, 0], foot: ["foot.idle"] };
+
+    function render() {
+      panel.dataset.phase = state.phase;
+      title.textContent = t(state.phase === "found" || state.phase === "updating" ? "panel.found" : state.phase === "done" ? "panel.allGood" : "panel.title");
+      sub.textContent = t("panel.devices");
+      DEVICES.forEach(function (d, i) {
+        var note = document.querySelector('[data-row-note="' + i + '"]');
+        var st = document.querySelector('[data-row-state="' + i + '"]');
+        var s = state.rows[i];
+        if (s === "hidden") { note.textContent = " "; st.textContent = ""; st.className = "state"; return; }
+        if (!d.next || s === "done") {
+          note.textContent = d.next && s === "done" ? t("row.current", { v: d.next }) : t("row.ok");
+        } else {
+          note.innerHTML = t("row.current", { v: d.cur }) + ' &nbsp;<span class="badge">NEW</span><b>' + d.next + "</b>";
+        }
+        st.className = "state" + (s === "update" ? " update" : s === "done" || s === "ok" ? " done" : s === "dl" || s === "installing" ? " busy" : "");
+        st.textContent = s === "dl" ? t("st.dl", { n: state.pct[i] }) : t("st." + s);
+      });
+      foot.textContent = t(state.foot[0], state.foot[1]);
+      btn.disabled = state.phase === "scanning" || state.phase === "updating";
+      label.textContent = t(
+        state.phase === "idle" ? "panel.scan" :
+        state.phase === "scanning" ? "panel.scanning" :
+        state.phase === "found" ? "panel.updateAll" :
+        state.phase === "updating" ? "panel.updating" : "panel.again");
+    }
+    function later(ms, fn) { timers.push(setTimeout(function () { fn(); render(); }, ms)); }
+    function found() { state.phase = "found"; state.rows = ["update", "update", "ok"]; state.foot = ["foot.found"]; }
+    function done() { state.phase = "done"; state.rows = ["done", "done", "ok"]; state.foot = ["foot.done"]; }
+
+    function scan() {
+      timers.forEach(clearTimeout); timers = [];
+      state = { phase: "scanning", rows: ["hidden", "hidden", "hidden"], pct: [0, 0], foot: ["foot.scanning"] };
+      render();
+      if (reduce) { found(); render(); return; }
+      later(1900, found);
+    }
+    function update() {
+      state.phase = "updating"; state.rows = ["dl", "waiting", "ok"]; state.pct = [0, 0]; state.foot = ["foot.restore"];
+      render();
+      if (reduce) { done(); render(); return; }
+      var t0 = 0;
+      [0, 1].forEach(function (i) {
+        for (var p = 20; p <= 100; p += 20) (function (p, at) { later(at, function () { state.rows[i] = "dl"; state.pct[i] = p; }); })(p, t0 += 300);
+        (function (at) { later(at, function () { state.rows[i] = "installing"; }); })(t0 += 300);
+        (function (at) { later(at, function () { state.rows[i] = "done"; }); })(t0 += 900);
+      });
+      later(t0 + 200, done);
+    }
+    btn.addEventListener("click", function () {
+      if (state.phase === "found") update(); else if (state.phase === "idle" || state.phase === "done") scan();
+    });
+
+    // Run the scan once by itself when the panel first comes into view.
+    if (!reduce && "IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) { io.disconnect(); setTimeout(function () { if (state.phase === "idle") scan(); }, 600); }
+      }, { threshold: 0.4 });
+      io.observe(panel);
+    }
+    return { render: render };
+  })();
+
+  // ---------- Patch notes (website/changelog.json) ----------
+  var notes = null;
+  var notesAll = false;
+  var SHOWN = 3;
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  function noteDate(iso) {
+    return new Date(iso + "T12:00:00").toLocaleDateString(HTML_LANG[lang], { year: "numeric", month: "long", day: "numeric" });
+  }
+  function renderNotes() {
+    if (!notes) return;
+    var shown = notesAll ? notes : notes.slice(0, SHOWN);
+    document.getElementById("notes-list").innerHTML = shown.map(function (r, i) {
+      return '<article class="note"><header><h3>' + esc(t("notes.version", { v: r.version })) + "</h3>" +
+        (i === 0 ? '<span class="note-tag">' + esc(t("notes.latest")) + "</span>" : "") +
+        '<time datetime="' + esc(r.date) + '">' + esc(noteDate(r.date)) + "</time></header><ul>" +
+        r.changes.map(function (c) {
+          return "<li><b>" + esc(c.title[lang] || c.title.en) + ".</b> " + esc(c.text[lang] || c.text.en) + "</li>";
+        }).join("") + "</ul></article>";
+    }).join("");
+    var more = document.getElementById("notes-more");
+    more.hidden = notes.length <= SHOWN;
+    more.textContent = notesAll ? t("notes.less") : t("notes.more", { n: notes.length - SHOWN });
+    more.setAttribute("aria-expanded", String(notesAll));
+  }
+  document.getElementById("notes-more").addEventListener("click", function () {
+    notesAll = !notesAll;
+    renderNotes();
+  });
+  fetch("changelog.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (list) {
+      notes = list;
+      document.getElementById("notes").hidden = false;
+      renderNotes();
+    })
+    .catch(function () { /* the section stays hidden */ });
+
+  applyLanguage();
+
+  // ---------- Point the download buttons straight at the latest Satellite.exe ----------
+  fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (rel) {
+      var exe = (rel.assets || []).find(function (a) { return /\.exe$/i.test(a.name); });
+      if (!exe) return;
+      document.querySelectorAll(".js-download").forEach(function (a) { a.href = exe.browser_download_url; });
+      release = {
+        version: String(rel.tag_name || "").replace(/^v/, ""),
+        file: exe.name,
+        mb: (exe.size / 1048576).toLocaleString(HTML_LANG[lang], { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+      };
+      applyLanguage();
+    })
+    .catch(function () { /* the buttons already link to the releases page */ });
+})();
+</script>
+</body>
+</html>

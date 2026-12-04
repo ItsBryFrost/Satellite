@@ -1,0 +1,159 @@
+using Satellite.Infrastructure;
+
+namespace Satellite.Models;
+
+public enum DeviceState { UpToDate, Outdated, Missing, Queued, Updating, Updated, Failed }
+
+public enum UpdateKind { WindowsUpdate, Nvidia, AmdRadeon, AmdChipset }
+
+/// <summary>A newer driver offered for a device.</summary>
+public sealed class DriverUpdate
+{
+    public required string Title { get; init; }
+    public required string HardwareId { get; init; }
+    public DateTime? Date { get; init; }
+    public string? Provider { get; init; }
+    public string? Model { get; init; }
+    public decimal SizeBytes { get; init; }
+    public string Source { get; init; } = "Windows Update";
+    public UpdateKind Kind { get; init; } = UpdateKind.WindowsUpdate;
+
+    /// <summary>Vendor version shown to the user (e.g. "621.47"); null for Windows Update.</summary>
+    public string? Version { get; init; }
+    /// <summary>Installed vendor version (e.g. "610.88"), when known.</summary>
+    public string? InstalledVersion { get; init; }
+
+    // Vendor installer download
+    public string? DownloadUrl { get; init; }
+    public string? Referer { get; init; }
+    public string? InstallArgs { get; init; }
+    /// <summary>True when the vendor installer is shown to the user instead of running silently.</summary>
+    public bool Interactive { get; init; }
+    public string? DetailsUrl { get; init; }
+
+    /// <summary>The live Windows Update COM object (IUpdate) used to install.</summary>
+    public object? ComUpdate { get; init; }
+
+    public string DateText => Date?.ToString("yyyy-MM-dd") ?? "—";
+    public string NewText => Version ?? DateText;
+    public string SizeText => SizeBytes switch
+    {
+        <= 0 => "",
+        >= 1_000_000_000 => $"{SizeBytes / 1_073_741_824m:0.0} GB",
+        _ => $"{SizeBytes / 1_048_576m:0} MB",
+    };
+    public string SourceText => string.IsNullOrEmpty(SizeText) ? "via " + Source : $"via {Source}  ·  {SizeText}";
+}
+
+/// <summary>A hardware device and its installed driver.</summary>
+public sealed class DriverDevice : ObservableObject
+{
+    public required string DeviceId { get; init; }
+    public required string Name { get; init; }
+    public string Class { get; init; } = "";
+    public string Manufacturer { get; init; } = "";
+    public string? DriverVersion { get; init; }
+    public DateTime? DriverDate { get; init; }
+    public string? DriverProvider { get; init; }
+    public string? InfName { get; init; }
+    public int ErrorCode { get; init; }
+    public IReadOnlyList<string> HardwareIds { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> CompatibleIds { get; init; } = Array.Empty<string>();
+
+    private DriverUpdate? _update;
+    public DriverUpdate? Update
+    {
+        get => _update;
+        set
+        {
+            if (!SetProperty(ref _update, value)) return;
+            OnPropertyChanged(nameof(NewDateText));
+            OnPropertyChanged(nameof(CurrentText));
+        }
+    }
+
+    /// <summary>What "Current" shows: vendor version when the update is versioned, else the driver date.</summary>
+    public string CurrentText => Update?.Version is not null
+        ? Update.InstalledVersion ?? "Not installed"
+        : CurrentDateText;
+
+    private DeviceState _state = DeviceState.UpToDate;
+    public DeviceState State
+    {
+        get => _state;
+        set
+        {
+            if (!SetProperty(ref _state, value)) return;
+            OnPropertyChanged(nameof(CanUpdate));
+            OnPropertyChanged(nameof(ShowStatus));
+            OnPropertyChanged(nameof(StatusText));
+        }
+    }
+
+    private string? _message;
+    public string? Message
+    {
+        get => _message;
+        set { if (SetProperty(ref _message, value)) OnPropertyChanged(nameof(StatusText)); }
+    }
+
+    public bool CanUpdate => State is DeviceState.Outdated or DeviceState.Missing or DeviceState.Failed;
+    public bool ShowStatus => !CanUpdate;
+
+    public string StatusText => State switch
+    {
+        DeviceState.Queued => "Waiting…",
+        DeviceState.Updating => Message ?? "Updating…",
+        DeviceState.Updated => Message ?? "Updated ✓",
+        DeviceState.Failed => "Failed",
+        _ => "",
+    };
+
+    public string CurrentDateText => DriverDate?.ToString("yyyy-MM-dd") ?? "No driver";
+    public string NewDateText => Update?.NewText ?? "—";
+    public string VersionText => string.IsNullOrEmpty(DriverVersion) ? "" : "v" + DriverVersion;
+    public string ClassDisplay => DeviceClasses.Display(Class);
+    public string Icon => DeviceClasses.Icon(Class);
+    public string Subtitle => string.IsNullOrWhiteSpace(Manufacturer) ? ClassDisplay : $"{ClassDisplay}  ·  {Manufacturer}";
+}
+
+/// <summary>Friendly names and Segoe Fluent icon glyphs for Windows device classes.</summary>
+public static class DeviceClasses
+{
+    private static readonly Dictionary<string, (string Name, string Glyph)> Map = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["DISPLAY"] = ("Graphics card", ""),
+        ["MONITOR"] = ("Monitor", ""),
+        ["NET"] = ("Network adapter", ""),
+        ["MEDIA"] = ("Sound, video & game", ""),
+        ["USB"] = ("USB controller", ""),
+        ["USBDEVICE"] = ("USB device", ""),
+        ["BLUETOOTH"] = ("Bluetooth", ""),
+        ["KEYBOARD"] = ("Keyboard", ""),
+        ["MOUSE"] = ("Mouse & pointing", ""),
+        ["HIDCLASS"] = ("Human interface device", ""),
+        ["DISKDRIVE"] = ("Disk drive", ""),
+        ["HDC"] = ("Storage controller", ""),
+        ["SCSIADAPTER"] = ("Storage controller", ""),
+        ["PROCESSOR"] = ("Processor", ""),
+        ["SYSTEM"] = ("System device", ""),
+        ["CAMERA"] = ("Camera", ""),
+        ["IMAGE"] = ("Imaging device", ""),
+        ["PRINTER"] = ("Printer", ""),
+        ["BATTERY"] = ("Battery", ""),
+        ["BIOMETRIC"] = ("Biometric", ""),
+        ["SECURITYDEVICES"] = ("Security device", ""),
+        ["SENSOR"] = ("Sensor", ""),
+        ["FIRMWARE"] = ("Firmware", ""),
+        ["SMARTCARDREADER"] = ("Smart card reader", ""),
+        ["PORTS"] = ("Ports", ""),
+        ["MTD"] = ("Memory device", ""),
+    };
+
+    public static string Display(string cls) =>
+        Map.TryGetValue(cls, out var v) ? v.Name :
+        string.IsNullOrWhiteSpace(cls) ? "Other device" :
+        char.ToUpper(cls[0]) + cls[1..].ToLowerInvariant();
+
+    public static string Icon(string cls) => Map.TryGetValue(cls, out var v) ? v.Glyph : "";
+}

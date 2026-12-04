@@ -1,0 +1,62 @@
+[
+  {
+    "version": "0.2.0",
+    "date": "2026-12-04",
+    "changes": [
+      {
+        "title": { "en": "NVIDIA drivers", "pt": "Drivers NVIDIA", "es": "Drivers NVIDIA" },
+        "text": {
+          "en": "Satellite now checks NVIDIA directly for the newest GeForce Game Ready driver for your graphics card, and installs it silently with NVIDIA's official installer.",
+          "pt": "O Satellite agora consulta a NVIDIA diretamente pelo driver GeForce Game Ready mais novo para a sua placa de vídeo e instala em segundo plano com o instalador oficial da NVIDIA.",
+          "es": "Satellite ahora consulta directamente a NVIDIA el driver GeForce Game Ready más reciente para tu tarjeta gráfica y lo instala en silencio con el instalador oficial de NVIDIA."
+        }
+      },
+      {
+        "title": { "en": "AMD Radeon and chipset drivers", "pt": "Drivers AMD Radeon e de chipset", "es": "Drivers AMD Radeon y de chipset" },
+        "text": {
+          "en": "Radeon graphics cards get the latest AMD Software: Adrenalin Edition, and AMD Ryzen PCs get the latest AMD Chipset Software, straight from AMD.",
+          "pt": "Placas de vídeo Radeon recebem o AMD Software: Adrenalin Edition mais recente, e PCs com AMD Ryzen recebem o AMD Chipset Software mais recente, direto da AMD.",
+          "es": "Las tarjetas gráficas Radeon reciben el AMD Software: Adrenalin Edition más reciente, y los PC con AMD Ryzen reciben el AMD Chipset Software más reciente, directamente de AMD."
+        }
+      },
+      {
+        "title": { "en": "Signature check", "pt": "Verificação de assinatura", "es": "Verificación de firma" },
+        "text": {
+          "en": "Every NVIDIA and AMD download is checked for a valid signature from that company before it runs. After installing, Satellite confirms the new version is really there.",
+          "pt": "Cada download da NVIDIA e da AMD é verificado para garantir uma assinatura válida da empresa antes de rodar. Depois de instalar, o Satellite confirma que a versão nova está mesmo lá.",
+          "es": "Cada descarga de NVIDIA y AMD se verifica para confirmar una firma válida de esa empresa antes de ejecutarse. Después de instalar, Satellite confirma que la versión nueva realmente quedó instalada."
+        }
+      }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-04",
+    "changes": [
+      {
+        "title": { "en": "First launch", "pt": "Primeiro lançamento", "es": "Primer lanzamiento" },
+        "text": {
+          "en": "Scan every device on your PC, find newer drivers on Windows Update, and install them one at a time or all at once.",
+          "pt": "Escaneie todos os dispositivos do seu PC, encontre drivers mais novos no Windows Update e instale um por um ou todos de uma vez.",
+          "es": "Escanea todos los dispositivos de tu PC, encuentra drivers más nuevos en Windows Update e instálalos uno por uno o todos a la vez."
+        }
+      },
+      {
+        "title": { "en": "Safety first", "pt": "Segurança em primeiro lugar", "es": "Seguridad primero" },
+        "text": {
+          "en": "A System Restore point and a backup of your current driver are made before anything changes.",
+          "pt": "Um ponto de restauração do sistema e um backup do driver atual são criados antes de qualquer mudança.",
+          "es": "Se crea un punto de restauración del sistema y una copia de seguridad del driver actual antes de cambiar nada."
+        }
+      },
+      {
+        "title": { "en": "Hardware Info and Tools", "pt": "Informações de hardware e Ferramentas", "es": "Información de hardware y Herramientas" },
+        "text": {
+          "en": "See your CPU, graphics card, memory, motherboard and storage at a glance, plus shortcuts to restore points, driver backups and Device Manager.",
+          "pt": "Veja processador, placa de vídeo, memória, placa-mãe e armazenamento num relance, além de atalhos para pontos de restauração, backups de drivers e o Gerenciador de Dispositivos.",
+          "es": "Mira tu procesador, tarjeta gráfica, memoria, placa base y almacenamiento de un vistazo, además de accesos a puntos de restauración, copias de drivers y el Administrador de dispositivos."
+        }
+      }
+    ]
+  }
+]
