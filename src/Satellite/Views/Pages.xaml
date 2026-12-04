@@ -391,6 +391,18 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
+                                <TextBlock Text="Search the Microsoft Update Catalog" FontWeight="SemiBold" FontSize="14" />
+                                <TextBlock Text="Finds WHQL drivers Windows Update doesn't offer you, like AMD GPIO, PCI and PSP drivers. Device IDs are sent to Microsoft." Style="{StaticResource Muted}" />
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CheckCatalog}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Grid Margin="0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
                                 <TextBlock Text="Check NVIDIA and AMD for newer drivers" FontWeight="SemiBold" FontSize="14" />
                                 <TextBlock Text="Graphics and chipset drivers straight from NVIDIA and AMD, usually newer than Windows Update. Only your GPU's device ID is sent." Style="{StaticResource Muted}" />
                             </StackPanel>
@@ -438,7 +450,7 @@
                 <TextBlock Text="SATELLITE" FontSize="48" FontWeight="Black" Foreground="{StaticResource BlueBrush}" HorizontalAlignment="Center" Margin="0,10,0,0" />
                 <TextBlock Text="DRIVER UPDATER" FontSize="14" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-6,0,0" />
                 <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,10,0,0" />
-                <TextBlock Text="Free and open-source driver updates for Windows. No paywalls, no ads, no data collection. Drivers come straight from Windows Update, NVIDIA and AMD."
+                <TextBlock Text="Free and open-source driver updates for Windows. No paywalls, no ads, no data collection. Drivers come straight from Microsoft, NVIDIA and AMD."
                            Style="{StaticResource Muted}" FontSize="14" TextAlignment="Center" MaxWidth="480" Margin="0,16,0,0" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
                     <Button Style="{StaticResource PrimaryButton}" Content="View on GitHub" Command="{Binding OpenRepoCommand}" Margin="0,0,10,0" />

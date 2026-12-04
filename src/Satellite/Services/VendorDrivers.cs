@@ -405,8 +405,8 @@ public static class VendorDrivers
         }
     }
 
-    /// <summary>True when the file has a valid Authenticode signature whose signer is the expected vendor.</summary>
-    private static bool SignedBy(string path, string vendor)
+    /// <summary>True when the file has a valid Authenticode signature whose signer (CN) is one of the expected names.</summary>
+    public static bool SignedBy(string path, params string[] signers)
     {
         try
         {
@@ -422,7 +422,8 @@ public static class VendorDrivers
             using var p = Process.Start(psi)!;
             var subject = p.StandardOutput.ReadToEnd().Trim();
             p.WaitForExit(60_000);
-            return subject.Contains("CN=" + vendor, StringComparison.OrdinalIgnoreCase);
+            return signers.Any(v => subject.Contains("CN=" + v + ",", StringComparison.OrdinalIgnoreCase) ||
+                                    subject.EndsWith("CN=" + v, StringComparison.OrdinalIgnoreCase));
         }
         catch { return false; }
     }

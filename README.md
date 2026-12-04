@@ -11,6 +11,7 @@
 - **One-click scan.** Lists every hardware device and its installed driver version and date.
 - **Official drivers only.** Newer drivers come from three official sources:
   - **Windows Update** (Microsoft-signed drivers for almost every device)
+  - **Microsoft Update Catalog** (WHQL drivers Windows Update doesn't push to your PC, like AMD GPIO, PCI and PSP drivers)
   - **NVIDIA** (latest GeForce Game Ready driver for your card)
   - **AMD** (AMD Software: Adrenalin Edition for Radeon, and AMD Chipset Software for Ryzen)
 - **Signature check.** NVIDIA and AMD installers must be signed by that company before they run, and the new version is verified after install.
@@ -20,6 +21,7 @@
   - **backs up** the current driver (`pnputil /export-driver`) before replacing it
 - **Hardware Info.** CPU, GPU, RAM, motherboard, BIOS, storage and network at a glance.
 - **Tools.** Restore point, driver backups, System Restore, Device Manager and more.
+- **Updates itself.** When a new Satellite version is out, a card pops up in the sidebar; one click downloads it (checked against GitHub's SHA-256) and restarts.
 - **Runs without admin.** Scanning works in standard mode; Satellite only asks for administrator rights when you install.
 
 | Updates available | Hardware Info |
@@ -54,6 +56,8 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | `--demo` | Fake a few outdated drivers to preview the UI (nothing installs) |
 | `--page hardware\|tools\|settings\|about` | Open on a page |
 | `--screenshot file.png` | Render the window to a PNG once idle, then exit |
+| `--report file.txt` | Write the scan results as text once idle, then exit |
+| `--fake-update 9.9.9` | Show the new-version card for a pretend release (nothing installs) |
 
 ## How it works
 
@@ -63,9 +67,10 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | Find updates | Windows Update Agent COM API: `IsInstalled=0 and Type='Driver'`, matched by hardware ID |
 | Restore point | WMI `SystemRestore.CreateRestorePoint` |
 | Backup | `pnputil /export-driver` |
+| Update Catalog | Searches catalog.update.microsoft.com by hardware ID, then only offers a driver whose catalog hardware-ID list contains the device's ID, whose version and date are newer, and that fits your Windows build |
 | NVIDIA | NVIDIA's driver lookup service, by GPU device ID, OS and notebook/desktop |
 | AMD | AMD's installer manifest (`drivers.amd.com/.../version.json`) for Radeon; the AMD support page for Chipset Software |
-| Install | Windows Update Agent download + install; vendor installers are downloaded, signature-checked, then run |
+| Install | Windows Update Agent download + install; catalog `.cab` files are signature-checked and installed with `pnputil /add-driver /install`; vendor installers are downloaded, signature-checked, then run |
 
 ## Roadmap
 

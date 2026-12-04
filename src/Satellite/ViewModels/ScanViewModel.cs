@@ -91,6 +91,21 @@ public sealed class ScanViewModel : ObservableObject
                 Banner = (Banner + " " + string.Join(" ", warnings)).Trim();
         }
 
+        if (_settings.CheckCatalog)
+        {
+            StatusText = "Searching the Microsoft Update Catalog…";
+            try
+            {
+                var warnings = await CatalogDrivers.CheckAsync(devices, new Progress<string>(m => StatusText = m));
+                if (warnings.Count > 0)
+                    Banner = (Banner + " " + string.Join(" ", warnings)).Trim();
+            }
+            catch (Exception ex)
+            {
+                Banner = (Banner + " Couldn't search the Microsoft Update Catalog: " + ex.Message).Trim();
+            }
+        }
+
         if (DemoMode) InjectDemoUpdates(devices);
 
         Outdated.Clear();
@@ -140,7 +155,10 @@ public sealed class ScanViewModel : ObservableObject
             1 => "1 driver needs an update",
             _ => $"{n} drivers need an update",
         };
-        var sources = _settings.CheckVendorDrivers ? "Windows Update, NVIDIA, AMD" : "Windows Update";
+        var list = new List<string> { "Windows Update" };
+        if (_settings.CheckCatalog) list.Add("Update Catalog");
+        if (_settings.CheckVendorDrivers) { list.Add("NVIDIA"); list.Add("AMD"); }
+        var sources = string.Join(", ", list);
         Summary = n == 0
             ? $"Scanned {total} devices. Every driver is up to date.  ·  Sources: {sources}"
             : $"Scanned {total} devices  ·  {UpToDate.Count} up to date  ·  Sources: {sources}";
@@ -202,9 +220,12 @@ public sealed class ScanViewModel : ObservableObject
                 d.Message = "Installing…";
                 var update = d.Update!;
                 var progress = new Progress<string>(m => d.Message = m);
-                var result = update.Kind == UpdateKind.WindowsUpdate
-                    ? await Task.Run(() => WindowsUpdateDrivers.Install(update))
-                    : await VendorDrivers.InstallAsync(update, d.DeviceId, progress);
+                var result = update.Kind switch
+                {
+                    UpdateKind.WindowsUpdate => await Task.Run(() => WindowsUpdateDrivers.Install(update)),
+                    UpdateKind.Catalog => await CatalogDrivers.InstallAsync(update, d.DeviceId, progress),
+                    _ => await VendorDrivers.InstallAsync(update, d.DeviceId, progress),
+                };
                 d.Message = result.Message;
                 d.State = result.Success ? DeviceState.Updated : DeviceState.Failed;
                 reboot |= result.RebootRequired;

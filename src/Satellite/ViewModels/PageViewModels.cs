@@ -9,8 +9,9 @@ namespace Satellite.ViewModels;
 
 public sealed class MainViewModel : ObservableObject
 {
-    public MainViewModel(bool autoScan, bool demo = false)
+    public MainViewModel(bool autoScan, bool demo = false, string? fakeUpdate = null, bool justUpdated = false, bool autoInstall = false)
     {
+        AppUpdate = new AppUpdateViewModel(fakeUpdate, justUpdated, autoInstall);
         Settings = AppSettings.Load();
         Scan = new ScanViewModel(Settings) { DemoMode = demo };
         Hardware = new HardwareViewModel();
@@ -22,6 +23,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public AppSettings Settings { get; }
+    public AppUpdateViewModel AppUpdate { get; }
     public ScanViewModel Scan { get; }
     public HardwareViewModel Hardware { get; }
     public ToolsViewModel Tools { get; }
@@ -117,6 +119,12 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => _s.BackupBeforeUpdate;
         set { _s.BackupBeforeUpdate = value; _s.Save(); OnPropertyChanged(); }
+    }
+
+    public bool CheckCatalog
+    {
+        get => _s.CheckCatalog;
+        set { _s.CheckCatalog = value; _s.Save(); OnPropertyChanged(); }
     }
 
     public bool CheckVendorDrivers

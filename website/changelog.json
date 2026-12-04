@@ -1,10 +1,56 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-04",
+    "changes": [
+      {
+        "title": {
+          "en": "Microsoft Update Catalog",
+          "pt": "Catálogo do Microsoft Update",
+          "es": "Catálogo de Microsoft Update"
+        },
+        "text": {
+          "en": "Satellite now also searches the Microsoft Update Catalog, which finds WHQL drivers Windows Update doesn't offer you, like AMD GPIO, PCI, PSP, provisioning and MediaTek Wi-Fi and Bluetooth drivers. A driver is only offered when the catalog lists your device's exact hardware ID.",
+          "pt": "O Satellite agora também procura no Catálogo do Microsoft Update, que encontra drivers WHQL que o Windows Update não oferece, como os drivers AMD GPIO, PCI, PSP, provisioning e de Wi-Fi e Bluetooth MediaTek. Um driver só é oferecido quando o catálogo lista o ID de hardware exato do seu dispositivo.",
+          "es": "Satellite ahora también busca en el Catálogo de Microsoft Update, que encuentra drivers WHQL que Windows Update no te ofrece, como los drivers AMD GPIO, PCI, PSP, provisioning y de Wi-Fi y Bluetooth MediaTek. Un driver solo se ofrece cuando el catálogo incluye el ID de hardware exacto de tu dispositivo."
+        }
+      },
+      {
+        "title": {
+          "en": "Updates itself",
+          "pt": "Atualiza sozinho",
+          "es": "Se actualiza solo"
+        },
+        "text": {
+          "en": "When a new version of Satellite comes out, a card pops up in the sidebar. One click downloads it, checks it against GitHub's checksum, and restarts.",
+          "pt": "Quando sai uma versão nova do Satellite, um aviso aparece na barra lateral. Um clique baixa, confere com o checksum do GitHub e reinicia.",
+          "es": "Cuando sale una versión nueva de Satellite, aparece un aviso en la barra lateral. Un clic la descarga, la verifica con el checksum de GitHub y reinicia."
+        }
+      },
+      {
+        "title": {
+          "en": "New app icon",
+          "pt": "Novo ícone",
+          "es": "Nuevo ícono"
+        },
+        "text": {
+          "en": "Satellite now has its own icon in the taskbar, Start menu and on the .exe.",
+          "pt": "O Satellite agora tem seu próprio ícone na barra de tarefas, no menu Iniciar e no .exe.",
+          "es": "Satellite ahora tiene su propio ícono en la barra de tareas, el menú Inicio y el .exe."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-04",
     "changes": [
       {
-        "title": { "en": "NVIDIA drivers", "pt": "Drivers NVIDIA", "es": "Drivers NVIDIA" },
+        "title": {
+          "en": "NVIDIA drivers",
+          "pt": "Drivers NVIDIA",
+          "es": "Drivers NVIDIA"
+        },
         "text": {
           "en": "Satellite now checks NVIDIA directly for the newest GeForce Game Ready driver for your graphics card, and installs it silently with NVIDIA's official installer.",
           "pt": "O Satellite agora consulta a NVIDIA diretamente pelo driver GeForce Game Ready mais novo para a sua placa de vídeo e instala em segundo plano com o instalador oficial da NVIDIA.",
@@ -12,7 +58,11 @@
         }
       },
       {
-        "title": { "en": "AMD Radeon and chipset drivers", "pt": "Drivers AMD Radeon e de chipset", "es": "Drivers AMD Radeon y de chipset" },
+        "title": {
+          "en": "AMD Radeon and chipset drivers",
+          "pt": "Drivers AMD Radeon e de chipset",
+          "es": "Drivers AMD Radeon y de chipset"
+        },
         "text": {
           "en": "Radeon graphics cards get the latest AMD Software: Adrenalin Edition, and AMD Ryzen PCs get the latest AMD Chipset Software, straight from AMD.",
           "pt": "Placas de vídeo Radeon recebem o AMD Software: Adrenalin Edition mais recente, e PCs com AMD Ryzen recebem o AMD Chipset Software mais recente, direto da AMD.",
@@ -20,7 +70,11 @@
         }
       },
       {
-        "title": { "en": "Signature check", "pt": "Verificação de assinatura", "es": "Verificación de firma" },
+        "title": {
+          "en": "Signature check",
+          "pt": "Verificação de assinatura",
+          "es": "Verificación de firma"
+        },
         "text": {
           "en": "Every NVIDIA and AMD download is checked for a valid signature from that company before it runs. After installing, Satellite confirms the new version is really there.",
           "pt": "Cada download da NVIDIA e da AMD é verificado para garantir uma assinatura válida da empresa antes de rodar. Depois de instalar, o Satellite confirma que a versão nova está mesmo lá.",
@@ -34,7 +88,11 @@
     "date": "2026-12-04",
     "changes": [
       {
-        "title": { "en": "First launch", "pt": "Primeiro lançamento", "es": "Primer lanzamiento" },
+        "title": {
+          "en": "First launch",
+          "pt": "Primeiro lançamento",
+          "es": "Primer lanzamiento"
+        },
         "text": {
           "en": "Scan every device on your PC, find newer drivers on Windows Update, and install them one at a time or all at once.",
           "pt": "Escaneie todos os dispositivos do seu PC, encontre drivers mais novos no Windows Update e instale um por um ou todos de uma vez.",
@@ -42,7 +100,11 @@
         }
       },
       {
-        "title": { "en": "Safety first", "pt": "Segurança em primeiro lugar", "es": "Seguridad primero" },
+        "title": {
+          "en": "Safety first",
+          "pt": "Segurança em primeiro lugar",
+          "es": "Seguridad primero"
+        },
         "text": {
           "en": "A System Restore point and a backup of your current driver are made before anything changes.",
           "pt": "Um ponto de restauração do sistema e um backup do driver atual são criados antes de qualquer mudança.",
@@ -50,7 +112,11 @@
         }
       },
       {
-        "title": { "en": "Hardware Info and Tools", "pt": "Informações de hardware e Ferramentas", "es": "Información de hardware y Herramientas" },
+        "title": {
+          "en": "Hardware Info and Tools",
+          "pt": "Informações de hardware e Ferramentas",
+          "es": "Información de hardware y Herramientas"
+        },
         "text": {
           "en": "See your CPU, graphics card, memory, motherboard and storage at a glance, plus shortcuts to restore points, driver backups and Device Manager.",
           "pt": "Veja processador, placa de vídeo, memória, placa-mãe e armazenamento num relance, além de atalhos para pontos de restauração, backups de drivers e o Gerenciador de Dispositivos.",

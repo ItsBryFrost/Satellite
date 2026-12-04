@@ -12,11 +12,16 @@
     <Product>Satellite Driver Updater</Product>
     <Description>Free and open-source driver updater for Windows.</Description>
     <Copyright>Licensed under GPL-3.0</Copyright>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
+    <ApplicationIcon>Assets\Satellite.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Satellite.ico" />
   </ItemGroup>
 
 </Project>

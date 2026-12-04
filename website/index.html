@@ -439,7 +439,7 @@
 
     <section class="wrap shot" aria-label="Screenshot">
       <figure>
-        <img src="updates.png" width="1475" height="950" data-i18n-alt="shot.alt" alt="Satellite's scan results: AMD Chipset Software and an NVIDIA GeForce RTX 4090 with newer versions available, each with an Update button, and a list of up-to-date devices below.">
+        <img src="updates.png" width="1475" height="950" data-i18n-alt="shot.alt" alt="Satellite's scan results: AMD Chipset Software, AMD GPIO and provisioning drivers and an NVIDIA GeForce RTX 4090 with newer versions available, each with an Update button, and a list of up-to-date devices below.">
         <figcaption data-i18n="shot.caption">After a scan, Satellite lists every driver that has a newer version, shows what you have and what's new, and updates them one at a time or all together.</figcaption>
       </figure>
     </section>
@@ -456,7 +456,7 @@
     <h2 id="sources-h" data-i18n="src.h">Drivers from the people who make them</h2>
     <p class="sub" data-i18n="src.sub">No mystery driver database. Satellite only installs drivers from three official sources, and checks each download's signature before it runs.</p>
     <div class="src-grid">
-      <div class="src"><h3>Windows Update</h3><p data-i18n="src.wu">Microsoft-signed drivers for almost every device in your PC: network, audio, USB, Bluetooth, storage and more.</p></div>
+      <div class="src"><h3>Microsoft</h3><p data-i18n="src.wu">Windows Update plus the Microsoft Update Catalog: WHQL drivers for chipset, network, audio, USB, Bluetooth and more, matched to your exact hardware IDs.</p></div>
       <div class="src"><h3>NVIDIA</h3><p data-i18n="src.nv">The newest GeForce Game Ready driver for your exact graphics card, usually weeks ahead of Windows Update.</p></div>
       <div class="src"><h3>AMD</h3><p data-i18n="src.amd">AMD Software: Adrenalin Edition for Radeon graphics, and AMD Chipset Software for Ryzen PCs.</p></div>
     </div>
@@ -545,7 +545,7 @@
       </details>
       <details>
         <summary data-i18n="faq.where.q">Where do the drivers come from?</summary>
-        <p data-i18n="faq.where.a">Only from Windows Update, NVIDIA and AMD. Satellite never uses third-party driver mirrors, and it refuses any NVIDIA or AMD download that isn't signed by that company.</p>
+        <p data-i18n="faq.where.a">Only from Microsoft (Windows Update and the Microsoft Update Catalog), NVIDIA and AMD. Satellite never uses third-party driver mirrors, and it refuses any NVIDIA or AMD download that isn't signed by that company.</p>
       </details>
       <details>
         <summary data-i18n="faq.safe.q">Is it safe to update drivers?</summary>
@@ -598,11 +598,11 @@
       "st.update": "Update", "st.waiting": "Waiting", "st.dl": "Downloading {n}%", "st.installing": "Installing", "st.done": "Updated ✓", "st.ok": "✓",
       "foot.idle": "Press Scan now to see it run.", "foot.scanning": "Checking Windows Update, NVIDIA and AMD…",
       "foot.found": "Restore point and backup are made before anything changes.", "foot.restore": "Restore point created.", "foot.done": "Every driver is up to date.",
-      "shot.alt": "Satellite's scan results: AMD Chipset Software and an NVIDIA GeForce RTX 4090 with newer versions available, each with an Update button, and a list of up-to-date devices below.",
+      "shot.alt": "Satellite's scan results: AMD Chipset Software, AMD GPIO and provisioning drivers and an NVIDIA GeForce RTX 4090 with newer versions available, each with an Update button, and a list of up-to-date devices below.",
       "shot.caption": "After a scan, Satellite lists every driver that has a newer version, shows what you have and what's new, and updates them one at a time or all together.",
       "src.h": "Drivers from the people who make them",
       "src.sub": "No mystery driver database. Satellite only installs drivers from three official sources, and checks each download's signature before it runs.",
-      "src.wu": "Microsoft-signed drivers for almost every device in your PC: network, audio, USB, Bluetooth, storage and more.",
+      "src.wu": "Windows Update plus the Microsoft Update Catalog: WHQL drivers for chipset, network, audio, USB, Bluetooth and more, matched to your exact hardware IDs.",
       "src.nv": "The newest GeForce Game Ready driver for your exact graphics card, usually weeks ahead of Windows Update.",
       "src.amd": "AMD Software: Adrenalin Edition for Radeon graphics, and AMD Chipset Software for Ryzen PCs.",
       "feat.title": "Everything a driver updater should do, nothing it shouldn't",
@@ -625,7 +625,7 @@
       "notes.version": "Version {v}", "notes.latest": "Latest", "notes.more": "Show {n} older versions", "notes.less": "Show fewer",
       "faq.h": "Questions",
       "faq.free.q": "Is it really free?", "faq.free.a": "Yes. Every feature is free, forever: no trial, no Pro tier, no speed limits, no ads. The full source code is on GitHub.",
-      "faq.where.q": "Where do the drivers come from?", "faq.where.a": "Only from Windows Update, NVIDIA and AMD. Satellite never uses third-party driver mirrors, and it refuses any NVIDIA or AMD download that isn't signed by that company.",
+      "faq.where.q": "Where do the drivers come from?", "faq.where.a": "Only from Microsoft (Windows Update and the Microsoft Update Catalog), NVIDIA and AMD. Satellite never uses third-party driver mirrors, and it refuses any NVIDIA or AMD download that isn't signed by that company.",
       "faq.safe.q": "Is it safe to update drivers?", "faq.safe.a": "Usually, yes, and Satellite makes it safer. It creates a System Restore point and backs up your current driver first, so you can always go back. If your PC works perfectly, there's no need to update everything at once.",
       "faq.data.q": "Does it collect my data?", "faq.data.a": "No. There's no account and no tracking. To check for updates, Satellite sends your graphics card's device ID to NVIDIA or AMD, and Windows Update works the way it always does.",
       "faq.warn.q": "Why does Windows warn me about it?", "faq.warn.a": "Windows SmartScreen warns about any app that isn't code-signed and hasn't been downloaded by many people yet. You can read every line of Satellite's code on GitHub, or build it yourself.",
@@ -650,7 +650,7 @@
       "shot.caption": "Depois de escanear, o Satellite lista cada driver com versão nova, mostra o que você tem e o que há de novo, e atualiza um por um ou todos juntos.",
       "src.h": "Drivers de quem faz o hardware",
       "src.sub": "Nada de banco de drivers misterioso. O Satellite só instala drivers de três fontes oficiais e confere a assinatura de cada download antes de rodar.",
-      "src.wu": "Drivers assinados pela Microsoft para quase todo dispositivo do seu PC: rede, áudio, USB, Bluetooth, armazenamento e mais.",
+      "src.wu": "Windows Update e o Catálogo do Microsoft Update: drivers WHQL de chipset, rede, áudio, USB, Bluetooth e mais, conferidos pelo ID de hardware exato.",
       "src.nv": "O driver GeForce Game Ready mais novo para a sua placa de vídeo, geralmente semanas antes do Windows Update.",
       "src.amd": "AMD Software: Adrenalin Edition para placas Radeon e AMD Chipset Software para PCs com Ryzen.",
       "feat.title": "Tudo que um atualizador de drivers deve fazer, e nada que não deve",
@@ -673,7 +673,7 @@
       "notes.version": "Versão {v}", "notes.latest": "Mais recente", "notes.more": "Mostrar {n} versões anteriores", "notes.less": "Mostrar menos",
       "faq.h": "Perguntas",
       "faq.free.q": "É grátis mesmo?", "faq.free.a": "Sim. Todos os recursos são grátis, para sempre: sem período de teste, sem versão Pro, sem limite de velocidade, sem anúncios. O código-fonte completo está no GitHub.",
-      "faq.where.q": "De onde vêm os drivers?", "faq.where.a": "Só do Windows Update, da NVIDIA e da AMD. O Satellite nunca usa espelhos de terceiros e recusa qualquer download da NVIDIA ou da AMD que não seja assinado pela empresa.",
+      "faq.where.q": "De onde vêm os drivers?", "faq.where.a": "Só da Microsoft (Windows Update e o Catálogo do Microsoft Update), da NVIDIA e da AMD. O Satellite nunca usa espelhos de terceiros e recusa qualquer download da NVIDIA ou da AMD que não seja assinado pela empresa.",
       "faq.safe.q": "É seguro atualizar drivers?", "faq.safe.a": "Normalmente sim, e o Satellite deixa mais seguro. Ele cria um ponto de restauração e faz backup do driver atual antes, então você sempre pode voltar. Se o seu PC funciona perfeitamente, não precisa atualizar tudo de uma vez.",
       "faq.data.q": "Ele coleta meus dados?", "faq.data.a": "Não. Não tem conta nem rastreamento. Para procurar atualizações, o Satellite envia o ID da sua placa de vídeo para a NVIDIA ou a AMD, e o Windows Update funciona como sempre.",
       "faq.warn.q": "Por que o Windows mostra um aviso?", "faq.warn.a": "O Windows SmartScreen avisa sobre qualquer app sem assinatura digital que ainda não foi baixado por muita gente. Você pode ler cada linha do código do Satellite no GitHub ou compilar você mesmo.",
@@ -698,7 +698,7 @@
       "shot.caption": "Después de escanear, Satellite muestra cada driver con una versión nueva, lo que tienes y lo que hay de nuevo, y los actualiza uno por uno o todos juntos.",
       "src.h": "Drivers de quienes fabrican el hardware",
       "src.sub": "Nada de bases de datos misteriosas. Satellite solo instala drivers de tres fuentes oficiales y verifica la firma de cada descarga antes de ejecutarla.",
-      "src.wu": "Drivers firmados por Microsoft para casi todos los dispositivos de tu PC: red, audio, USB, Bluetooth, almacenamiento y más.",
+      "src.wu": "Windows Update y el Catálogo de Microsoft Update: drivers WHQL de chipset, red, audio, USB, Bluetooth y más, verificados por el ID de hardware exacto.",
       "src.nv": "El driver GeForce Game Ready más reciente para tu tarjeta gráfica exacta, normalmente semanas antes que Windows Update.",
       "src.amd": "AMD Software: Adrenalin Edition para gráficas Radeon y AMD Chipset Software para PC con Ryzen.",
       "feat.title": "Todo lo que un actualizador de drivers debe hacer, y nada de lo que no",
@@ -721,7 +721,7 @@
       "notes.version": "Versión {v}", "notes.latest": "Más reciente", "notes.more": "Mostrar {n} versiones anteriores", "notes.less": "Mostrar menos",
       "faq.h": "Preguntas",
       "faq.free.q": "¿De verdad es gratis?", "faq.free.a": "Sí. Todas las funciones son gratis, para siempre: sin prueba, sin versión Pro, sin límites de velocidad, sin anuncios. El código fuente completo está en GitHub.",
-      "faq.where.q": "¿De dónde vienen los drivers?", "faq.where.a": "Solo de Windows Update, NVIDIA y AMD. Satellite nunca usa espejos de terceros y rechaza cualquier descarga de NVIDIA o AMD que no esté firmada por esa empresa.",
+      "faq.where.q": "¿De dónde vienen los drivers?", "faq.where.a": "Solo de Microsoft (Windows Update y el Catálogo de Microsoft Update), NVIDIA y AMD. Satellite nunca usa espejos de terceros y rechaza cualquier descarga de NVIDIA o AMD que no esté firmada por esa empresa.",
       "faq.safe.q": "¿Es seguro actualizar drivers?", "faq.safe.a": "Normalmente sí, y Satellite lo hace más seguro. Primero crea un punto de restauración y una copia de tu driver actual, así siempre puedes volver atrás. Si tu PC funciona perfectamente, no hace falta actualizar todo a la vez.",
       "faq.data.q": "¿Recopila mis datos?", "faq.data.a": "No. No hay cuenta ni seguimiento. Para buscar actualizaciones, Satellite envía el ID de tu tarjeta gráfica a NVIDIA o AMD, y Windows Update funciona como siempre.",
       "faq.warn.q": "¿Por qué Windows muestra una advertencia?", "faq.warn.a": "Windows SmartScreen advierte sobre cualquier app que no tenga firma digital y que todavía no hayan descargado muchas personas. Puedes leer cada línea del código de Satellite en GitHub o compilarlo tú mismo.",

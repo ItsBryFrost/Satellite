@@ -9,6 +9,7 @@ public sealed class AppSettings
     public bool BackupBeforeUpdate { get; set; } = true;
     public bool ShowUpToDateDevices { get; set; } = true;
     public bool CheckVendorDrivers { get; set; } = true;
+    public bool CheckCatalog { get; set; } = true;
     public DateTime? LastScan { get; set; }
 
     private static string FilePath => Path.Combine(

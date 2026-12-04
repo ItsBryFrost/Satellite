@@ -4,7 +4,7 @@ namespace Satellite.Models;
 
 public enum DeviceState { UpToDate, Outdated, Missing, Queued, Updating, Updated, Failed }
 
-public enum UpdateKind { WindowsUpdate, Nvidia, AmdRadeon, AmdChipset }
+public enum UpdateKind { WindowsUpdate, Nvidia, AmdRadeon, AmdChipset, Catalog }
 
 /// <summary>A newer driver offered for a device.</summary>
 public sealed class DriverUpdate
@@ -31,6 +31,9 @@ public sealed class DriverUpdate
     public bool Interactive { get; init; }
     public string? DetailsUrl { get; init; }
 
+    /// <summary>Microsoft Update Catalog update ID, for catalog drivers.</summary>
+    public string? CatalogId { get; init; }
+
     /// <summary>The live Windows Update COM object (IUpdate) used to install.</summary>
     public object? ComUpdate { get; init; }
 
@@ -40,9 +43,11 @@ public sealed class DriverUpdate
     {
         <= 0 => "",
         >= 1_000_000_000 => $"{SizeBytes / 1_073_741_824m:0.0} GB",
-        _ => $"{SizeBytes / 1_048_576m:0} MB",
+        >= 1_048_576 => $"{SizeBytes / 1_048_576m:0} MB",
+        _ => $"{Math.Max(1, SizeBytes / 1024m):0} KB",
     };
-    public string SourceText => string.IsNullOrEmpty(SizeText) ? "via " + Source : $"via {Source}  ·  {SizeText}";
+    private string ShortSource => Kind == UpdateKind.Catalog ? "Microsoft" : Source;
+    public string SourceText => string.IsNullOrEmpty(SizeText) ? "via " + ShortSource : $"via {ShortSource}  ·  {SizeText}";
 }
 
 /// <summary>A hardware device and its installed driver.</summary>
