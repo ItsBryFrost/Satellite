@@ -12,7 +12,7 @@ using Satellite.Models;
 namespace Satellite.Services;
 
 /// <summary>
-/// Checks NVIDIA and AMD's own servers for newer graphics and chipset drivers
+/// Checks NVIDIA and AMD's own servers for newer graphics and chipset drivers (Intel comes from the catalog, see CatalogDrivers)
 /// (usually newer than what Windows Update offers), and installs them with the
 /// vendor's official installer.
 /// </summary>

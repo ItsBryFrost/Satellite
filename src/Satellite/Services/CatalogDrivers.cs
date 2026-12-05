@@ -54,7 +54,9 @@ public static class CatalogDrivers
 
         var targets = devices
             .Where(d => d.Update is null && d.HardwareIds.Count > 0)
-            .Where(d => !d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase)) // graphics: NVIDIA/AMD/Intel sources
+            // Graphics: NVIDIA and AMD have their own sources. Intel's download site refuses automated clients,
+            // but Intel publishes its graphics drivers (and chipset INFs) to the catalog, so Intel GPUs are looked up here.
+            .Where(d => !d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase) || IsIntel(d))
             .Select(d => (Device: d, Terms: SearchTerms(d).ToList()))
             .Where(t => t.Terms.Count > 0)
             .ToList();
@@ -101,18 +103,10 @@ public static class CatalogDrivers
 
             foreach (var group in candidates)
             {
-                // Prefer the Windows 11 build of a driver when there are several for this version.
-                var row = group.OrderByDescending(r => r.Products.Contains("Windows 11", StringComparison.OrdinalIgnoreCase)).First();
-                Details? info;
-                await gate.WaitAsync();
-                try { info = await details.GetOrAdd(row.UpdateId, id => DetailsAsync(id)); }
-                catch { info = null; }
-                finally { gate.Release(); }
-                if (info is null) continue;
-
-                // Exact match: the catalog says this driver is for one of this device's IDs. Windows lists the
-                // short "PCI\VEN_x&DEV_y" form under compatible IDs, and it uses those to pick drivers too.
-                if (!d.HardwareIds.Concat(d.CompatibleIds).Any(h => info.HardwareIds.Contains(h.ToLowerInvariant()))) continue;
+                // Several catalog entries can share a version (one per PC maker). Try a few, Windows 11 builds first,
+                // and take the first one the catalog lists for this device.
+                var (row, info) = await FirstMatchAsync(d, group, details, gate);
+                if (row is null || info is null) continue;
                 if (info.Date is { } newDate && d.DriverDate is { } oldDate && newDate.Date < oldDate.Date) continue;
 
                 d.Update = new DriverUpdate
@@ -149,24 +143,22 @@ public static class CatalogDrivers
         var build = Environment.OSVersion.Version.Build;
         var terms = SearchTerms(d).ToList();
         if (terms.Count == 0) return new();
-        var rows = (await Task.WhenAll(terms.Select(async t => { try { return await SearchAsync(t); } catch { return new List<Row>(); } })))
+        var groups = (await Task.WhenAll(terms.Select(async t => { try { return await SearchAsync(t); } catch { return new List<Row>(); } })))
             .SelectMany(r => r)
             .Where(r => FitsThisWindows(r, build))
             .GroupBy(r => r.Version)
             .OrderByDescending(g => g.Key, Comparer<string>.Create(VendorDrivers.Compare))
             .Take(max)
-            .Select(g => g.OrderByDescending(r => r.Products.Contains("Windows 11", StringComparison.OrdinalIgnoreCase)).First())
             .ToList();
 
-        var ids = d.HardwareIds.Concat(d.CompatibleIds).Select(h => h.ToLowerInvariant()).ToList();
+        var details = new ConcurrentDictionary<string, Task<Details?>>();
         using var gate = new SemaphoreSlim(Parallel);
-        var found = await Task.WhenAll(rows.Select(async row =>
+        var found = await Task.WhenAll(groups.Select(async group =>
         {
-            await gate.WaitAsync();
             try
             {
-                var info = await DetailsAsync(row.UpdateId);
-                if (info is null || !ids.Any(info.HardwareIds.Contains)) return null;
+                var (row, info) = await FirstMatchAsync(d, group, details, gate);
+                if (row is null || info is null) return null;
                 return new DriverUpdate
                 {
                     Title = row.Title,
@@ -185,15 +177,50 @@ public static class CatalogDrivers
                 };
             }
             catch { return null; }
-            finally { gate.Release(); }
         }));
         return found.OfType<DriverUpdate>().ToList();
+    }
+
+    /// <summary>
+    /// The first catalog entry of one version that lists one of this device's IDs (exact match). Windows lists the
+    /// short "PCI\VEN_x&amp;DEV_y" form under compatible IDs, and it uses those to pick drivers too. Windows 11 builds
+    /// come first. For Intel graphics a few entries are tried, because PC makers publish their own builds under the
+    /// same version; other devices check one entry per version, which keeps the scan quick.
+    /// </summary>
+    private static async Task<(Row? Row, Details? Info)> FirstMatchAsync(DriverDevice d, IEnumerable<Row> group,
+        ConcurrentDictionary<string, Task<Details?>> cache, SemaphoreSlim gate)
+    {
+        var ids = d.HardwareIds.Concat(d.CompatibleIds).Select(h => h.ToLowerInvariant()).ToList();
+        var rows = group
+            .DistinctBy(r => r.UpdateId)
+            .OrderByDescending(r => r.Products.Contains("Windows 11", StringComparison.OrdinalIgnoreCase))
+            .Take(d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase) && IsIntel(d) ? 6 : 1);
+        foreach (var row in rows)
+        {
+            Details? info;
+            await gate.WaitAsync();
+            try { info = await cache.GetOrAdd(row.UpdateId, id => DetailsAsync(id)); }
+            catch { info = null; }
+            finally { gate.Release(); }
+            if (info is not null && ids.Any(info.HardwareIds.Contains)) return (row, info);
+        }
+        return (null, null);
     }
 
     /// <summary>Catalog search strings for a device, most specific first (e.g. "VEN_1022&amp;DEV_1649", "AMDI0030").</summary>
     public static IEnumerable<string> SearchTerms(DriverDevice d)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Intel graphics in the catalog are mostly PC makers' own builds (Dell, Lenovo, HP…), hundreds per chip.
+        // Searching with the PC's subsystem ID finds the build made for this PC.
+        if (d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase) && IsIntel(d))
+            foreach (var raw in d.HardwareIds)
+            {
+                var s = Regex.Match(raw.ToUpperInvariant(), @"^PCI\\(VEN_8086&DEV_[0-9A-F]{4}&SUBSYS_[0-9A-F]{8})");
+                if (s.Success && seen.Add(s.Groups[1].Value)) { yield return s.Groups[1].Value; break; }
+            }
+
         foreach (var raw in d.HardwareIds)
         {
             var id = raw.ToUpperInvariant();
@@ -227,6 +254,10 @@ public static class CatalogDrivers
 
     private static bool IsMicrosoft(string? provider) =>
         provider is not null && provider.Trim().Equals("Microsoft", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An Intel device (PCI vendor 8086), such as Intel UHD, Iris Xe or Arc graphics.</summary>
+    public static bool IsIntel(DriverDevice d) =>
+        d.HardwareIds.Any(h => h.Contains("VEN_8086", StringComparison.OrdinalIgnoreCase));
 
     // "Windows 11 Client, version 24H2 and later" -> needs build 26100.
     private static readonly Dictionary<string, int> Releases = new(StringComparer.OrdinalIgnoreCase)

@@ -14,6 +14,7 @@
   - **Microsoft Update Catalog** (WHQL drivers Windows Update doesn't push to your PC, like AMD GPIO, PCI and PSP drivers)
   - **NVIDIA** (latest GeForce Game Ready driver for your card)
   - **AMD** (AMD Software: Adrenalin Edition for Radeon, and AMD Chipset Software for Ryzen)
+  - **Intel** (Arc, Iris Xe and UHD graphics, plus chipset and Management Engine drivers, from the Microsoft Update Catalog. On laptops and prebuilt PCs Satellite finds the build your PC maker published for your exact model)
 - **Signature check.** NVIDIA and AMD installers must be signed by that company before they run, and the new version is verified after install.
 - **Update or Update All.** Install a single driver or all of them at once.
 - **Ignore list.** The menu next to Update hides a driver you don't want: **Skip this version** (a newer one still shows up) or **Always ignore this device**. Undo it in Settings > Ignored updates.
@@ -84,6 +85,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | Update Catalog | Searches catalog.update.microsoft.com by hardware ID, then only offers a driver whose catalog hardware-ID list contains the device's ID, whose version and date are newer, and that fits your Windows build |
 | NVIDIA | NVIDIA's driver lookup service, by GPU device ID, OS and notebook/desktop |
 | AMD | AMD's installer manifest (`drivers.amd.com/.../version.json`) for Radeon; the AMD support page for Chipset Software |
+| Intel | Microsoft Update Catalog. Intel's download site refuses automated clients, so Satellite doesn't scrape it. Intel GPUs are searched by device and subsystem ID, so PC-maker builds (Dell, Lenovo…) only go to that maker's PCs |
 | Install | Windows Update Agent download + install; catalog `.cab` files are signature-checked and installed with `pnputil /add-driver /install`; vendor installers are downloaded, signature-checked, then run |
 
 ## Roadmap
@@ -98,6 +100,7 @@ Done:
 - [x] Driver report for troubleshooting
 - [x] Customized Windows support and restart choice (0.3.2)
 - [x] Ignore list, driver rollback and install any driver version (0.3.3)
+- [x] Intel graphics and chipset, through the Microsoft Update Catalog (0.3.4)
 
 Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2:
 
@@ -112,7 +115,6 @@ Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2
 
 Later:
 
-- [ ] Intel graphics and chipset
 - [ ] Group identical devices (several "AMD GPIO Controller" rows)
 - [ ] Scheduled scans and tray icon
 - [ ] Offline scan

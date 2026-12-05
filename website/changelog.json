@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.4",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "title": {
+          "en": "Intel graphics and chipset",
+          "pt": "Gráficos e chipset Intel",
+          "es": "Gráficos y chipset Intel"
+        },
+        "text": {
+          "en": "Satellite now finds newer drivers for Intel Arc, Iris Xe and UHD graphics, and for Intel chipset and Management Engine devices, from the Microsoft Update Catalog. On laptops and prebuilt PCs it picks the build your PC maker published for your exact model, so a Dell only gets Dell's driver.",
+          "pt": "O Satellite agora encontra drivers mais novos para gráficos Intel Arc, Iris Xe e UHD, e para dispositivos de chipset e Management Engine da Intel, no Catálogo do Microsoft Update. Em notebooks e PCs de fábrica ele escolhe a versão que o fabricante publicou para o seu modelo exato, então um Dell só recebe o driver da Dell.",
+          "es": "Satellite ahora encuentra drivers más nuevos para gráficos Intel Arc, Iris Xe y UHD, y para dispositivos de chipset y Management Engine de Intel, en el Catálogo de Microsoft Update. En portátiles y PC de marca elige la versión que el fabricante publicó para tu modelo exacto, así que un Dell solo recibe el driver de Dell."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.3",
     "date": "2026-12-04",
     "changes": [
