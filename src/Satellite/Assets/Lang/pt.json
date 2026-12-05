@@ -337,5 +337,6 @@
  "Find a version": "Encontrar uma versão",
  "Install this version": "Instalar esta versão",
  "Stay on an older version": "Ficar numa versão mais antiga",
- "After you install an older version, hide newer updates for this device. Undo it any time in Settings > Ignored updates.": "Depois de instalar uma versão mais antiga, oculta as atualizações mais novas deste dispositivo. Desfaça quando quiser em Configurações > Atualizações ignoradas."
+ "After you install an older version, hide newer updates for this device. Undo it any time in Settings > Ignored updates.": "Depois de instalar uma versão mais antiga, oculta as atualizações mais novas deste dispositivo. Desfaça quando quiser em Configurações > Atualizações ignoradas.",
+ "{0} identical devices": "{0} dispositivos idênticos"
 }

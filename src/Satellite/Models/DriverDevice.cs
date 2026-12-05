@@ -146,6 +146,33 @@ public sealed class DriverDevice : ObservableObject
     public string Icon => DeviceClasses.Icon(Class);
     public string Subtitle => string.IsNullOrWhiteSpace(Manufacturer) ? ClassDisplay : $"{ClassDisplay}  ·  {Manufacturer}";
 
+    // ----- identical devices (32 "AMD Processor" rows, 16 PCIe ports…) are shown as one row.
+
+    /// <summary>Other devices folded into this row: same name, hardware ID, driver and offer. Empty for a single device.</summary>
+    public List<DriverDevice> Twins { get; } = new();
+    public bool IsGroup => Twins.Count > 0;
+    /// <summary>How many devices this row stands for.</summary>
+    public int Count => 1 + Twins.Count;
+    /// <summary>This device and its twins.</summary>
+    public IEnumerable<DriverDevice> Members => Twins.Prepend(this);
+    public string CountText => IsGroup ? "  ×" + Count : "";
+    public string NameTip => IsGroup ? Name + "\n" + Loc.T("{0} identical devices", Count) : Name;
+    public string IdTip => IsGroup ? Loc.T("{0} identical devices", Count) : DeviceId;
+
+    /// <summary>
+    /// Devices that may share a row: everything the row shows is the same. A row with an update also needs the same
+    /// hardware ID, so one install fits every device in it. Up-to-date rows may hold different hardware with the same
+    /// name and driver (nine "HID-compliant vendor-defined device", several "Disk drive").
+    /// </summary>
+    public string TwinKey => string.Join("\u001f", Name, Class, Update is null ? "" : HardwareIds.FirstOrDefault() ?? DeviceId,
+        DriverVersion, DriverProvider, InfName, DriverDate?.ToString("yyyy-MM-dd"), Update?.Identity, State, IsIgnored,
+        SkipReason?.English, ErrorCode);
+
+    private string FirstId => HardwareIds.FirstOrDefault() ?? DeviceId;
+    /// <summary>The row holds different hardware: Other versions would only fit one of them, so it's offered per device in Tools.</summary>
+    public bool IsMixed => Twins.Any(t => !string.Equals(t.FirstId, FirstId, StringComparison.OrdinalIgnoreCase));
+    public bool CanPickVersion => !IsMixed;
+
     /// <summary>Re-reads every text after a language switch.</summary>
     public void RefreshText() => OnPropertyChanged(string.Empty);
 }

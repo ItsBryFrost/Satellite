@@ -86,6 +86,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | NVIDIA | NVIDIA's driver lookup service, by GPU device ID, OS and notebook/desktop |
 | AMD | AMD's installer manifest (`drivers.amd.com/.../version.json`) for Radeon; the AMD support page for Chipset Software |
 | Intel | Microsoft Update Catalog. Intel's download site refuses automated clients, so Satellite doesn't scrape it. Intel GPUs are searched by device and subsystem ID, so PC-maker builds (Dell, Lenovo…) only go to that maker's PCs |
+| Identical devices | Devices with the same name and driver share one row (×N). A row with an update only groups the same hardware ID, so one install covers every device in it; the driver report still lists each device |
 | Install | Windows Update Agent download + install; catalog `.cab` files are signature-checked and installed with `pnputil /add-driver /install`; vendor installers are downloaded, signature-checked, then run |
 
 ## Roadmap
@@ -101,6 +102,7 @@ Done:
 - [x] Customized Windows support and restart choice (0.3.2)
 - [x] Ignore list, driver rollback and install any driver version (0.3.3)
 - [x] Intel graphics and chipset, through the Microsoft Update Catalog (0.3.4)
+- [x] Group identical devices into one row (32 "AMD Processor" rows become one)
 
 Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2:
 
@@ -115,7 +117,6 @@ Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2
 
 Later:
 
-- [ ] Group identical devices (several "AMD GPIO Controller" rows)
 - [ ] Scheduled scans and tray icon
 - [ ] Offline scan
 

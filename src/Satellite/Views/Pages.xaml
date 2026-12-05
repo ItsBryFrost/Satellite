@@ -29,7 +29,7 @@
                 </Border>
 
                 <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                    <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NameTip}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{StaticResource BlueBrush}" FontWeight="Bold" /></TextBlock>
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                 </StackPanel>
 
@@ -178,7 +178,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="{Binding Icon}" HorizontalAlignment="Left" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <TextBlock Text="{Binding Name}" FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceId}" />
+                    <TextBlock FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding IdTip}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{StaticResource BlueBrush}" FontWeight="Bold" /></TextBlock>
                     <TextBlock Text="{Binding ClassDisplay}" Style="{StaticResource Muted}" FontSize="11.5" />
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
@@ -194,6 +194,7 @@
                     <TextBlock Text="{Binding SkipText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" />
                 </Border>
                 <Button Grid.Column="5" Style="{StaticResource RoundIconButton}" Content="&#xE81C;" HorizontalAlignment="Right"
+                        Visibility="{Binding CanPickVersion, Converter={StaticResource BoolVis}}"
                         ToolTip="{l:T 'Other versions…'}" AutomationProperties.Name="{l:T 'Other versions…'}"
                         Command="{Binding DataContext.OtherVersionsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                         CommandParameter="{Binding}" />

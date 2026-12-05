@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.5",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "title": {
+          "en": "Identical devices share one row",
+          "pt": "Dispositivos idênticos numa linha só",
+          "es": "Dispositivos idénticos en una sola fila"
+        },
+        "text": {
+          "en": "Devices with the same name and driver now show as one row with a count, so 32 \"AMD Processor\" rows become one \"AMD Processor ×32\". Update, Ignore and Other versions apply to every device in the row, and the driver report still lists each one.",
+          "pt": "Dispositivos com o mesmo nome e driver agora aparecem numa linha só, com a quantidade, então 32 linhas de \"AMD Processor\" viram um \"AMD Processor ×32\". Atualizar, Ignorar e Outras versões valem para todos os dispositivos da linha, e o relatório de drivers continua listando cada um.",
+          "es": "Los dispositivos con el mismo nombre y driver ahora aparecen en una sola fila con la cantidad, así que 32 filas de \"AMD Processor\" pasan a ser un \"AMD Processor ×32\". Actualizar, Ignorar y Otras versiones se aplican a todos los dispositivos de la fila, y el informe de drivers sigue mostrando cada uno."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.4",
     "date": "2026-12-05",
     "changes": [

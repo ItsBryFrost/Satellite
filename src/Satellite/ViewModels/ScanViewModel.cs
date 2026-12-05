@@ -27,7 +27,7 @@ public sealed class ScanViewModel : ObservableObject
         IgnoreDeviceCommand = new RelayCommand(p => { if (p is DriverDevice d) Ignore(d, allUpdates: true); },
             p => !_busyUpdating && p is DriverDevice { CanUpdate: true, Update: not null });
         OtherVersionsCommand = new RelayCommand(p => { if (p is DriverDevice d) Views.VersionsWindow.Open(d); },
-            p => !_busyUpdating && p is DriverDevice);
+            p => !_busyUpdating && p is DriverDevice { CanPickVersion: true });
         RestartNowCommand = new RelayCommand(_ => RestartNow(), _ => _restart is RestartStage.Ask or RestartStage.Later);
         RestartLaterCommand = new RelayCommand(_ => { _restartError = null; Restart = RestartStage.Later; }, _ => _restart == RestartStage.Ask);
         CancelRestartCommand = new RelayCommand(_ => CancelRestart(), _ => _restart == RestartStage.Counting);
@@ -53,8 +53,8 @@ public sealed class ScanViewModel : ObservableObject
     /// <summary>Opens the Other versions window: pick an older (or newer) driver for a device.</summary>
     public ICommand OtherVersionsCommand { get; }
 
-    /// <summary>Every device from the last scan.</summary>
-    public IEnumerable<DriverDevice> AllDevices => Outdated.Concat(Missing).Concat(UpToDate);
+    /// <summary>Every device from the last scan, one by one (rows of identical devices are opened up).</summary>
+    public IEnumerable<DriverDevice> AllDevices => Outdated.Concat(Missing).Concat(UpToDate).SelectMany(d => d.Members);
 
     /// <summary>Raised when the ignore list changes, so Settings can show it again.</summary>
     public event Action? IgnoredChanged;
@@ -64,17 +64,18 @@ public sealed class ScanViewModel : ObservableObject
     private void Ignore(DriverDevice d, bool allUpdates)
     {
         var update = d.Update!;
-        _settings.Ignored.RemoveAll(i => string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+        _settings.Ignored.RemoveAll(i => d.Members.Any(m => i.IsFor(m.DeviceId)));
         _settings.Ignored.Add(new IgnoredUpdate
         {
             DeviceId = d.DeviceId,
+            Twins = TwinIds(d),
             Name = d.Name,
             Offer = allUpdates ? null : update.Identity,
             OfferText = update.NewText,
         });
         _settings.Save();
 
-        MarkIgnored(d, null);
+        foreach (var m in d.Members) MarkIgnored(m, null);
         Outdated.Remove(d);
         Missing.Remove(d);
         InsertSorted(UpToDate, d);
@@ -91,14 +92,17 @@ public sealed class ScanViewModel : ObservableObject
     {
         _settings.Ignored.Remove(entry);
         _settings.Save();
-        var d = UpToDate.FirstOrDefault(x => x.IsIgnored && string.Equals(x.DeviceId, entry.DeviceId, StringComparison.OrdinalIgnoreCase));
+        var d = UpToDate.FirstOrDefault(x => x.IsIgnored && x.Members.Any(m => entry.IsFor(m.DeviceId)));
         if (d is not null)
         {
-            d.IsIgnored = false;
-            d.SkipReason = null;
+            foreach (var m in d.Members)
+            {
+                m.IsIgnored = false;
+                m.SkipReason = null;
+                if (m.Update is not null) m.State = m.OfferState;
+            }
             if (d.Update is not null)
             {
-                d.State = d.OfferState;
                 UpToDate.Remove(d);
                 InsertSorted(d.State == DeviceState.Missing ? Missing : Outdated, d, byClass: false);
                 RefreshSummary(_lastTotal);
@@ -114,12 +118,12 @@ public sealed class ScanViewModel : ObservableObject
     /// </summary>
     public void KeepVersion(DriverDevice d, string version)
     {
-        _settings.Ignored.RemoveAll(i => string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
-        var entry = new IgnoredUpdate { DeviceId = d.DeviceId, Name = d.Name, Offer = null, OfferText = version, KeptVersion = version };
+        _settings.Ignored.RemoveAll(i => d.Members.Any(m => i.IsFor(m.DeviceId)));
+        var entry = new IgnoredUpdate { DeviceId = d.DeviceId, Twins = TwinIds(d), Name = d.Name, Offer = null, OfferText = version, KeptVersion = version };
         _settings.Ignored.Add(entry);
         _settings.Save();
         var wasOffered = d.CanUpdate && d.Update is not null;
-        MarkIgnored(d, entry);
+        foreach (var m in d.Members) MarkIgnored(m, entry);
         if (wasOffered || Outdated.Contains(d) || Missing.Contains(d))
         {
             Outdated.Remove(d);
@@ -134,12 +138,26 @@ public sealed class ScanViewModel : ObservableObject
     /// <summary>Takes the device off the ignore list (after the user picked "get updates again").</summary>
     public void StopKeeping(DriverDevice d)
     {
-        var entry = _settings.Ignored.FirstOrDefault(i => string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+        var entry = _settings.Ignored.FirstOrDefault(i => i.IsFor(d.DeviceId));
         if (entry is not null) StopIgnoring(entry);
     }
 
     public IgnoredUpdate? KeptEntry(DriverDevice d) =>
-        _settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null && string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+        _settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null && i.IsFor(d.DeviceId));
+
+    private static List<string>? TwinIds(DriverDevice d) => d.IsGroup ? d.Twins.Select(t => t.DeviceId).ToList() : null;
+
+    /// <summary>Folds identical devices into one row each (the first one stands for the rest).</summary>
+    private static IEnumerable<DriverDevice> Fold(IEnumerable<DriverDevice> devices)
+    {
+        foreach (var g in devices.GroupBy(d => d.TwinKey))
+        {
+            var lead = g.First();
+            lead.Twins.Clear();
+            lead.Twins.AddRange(g.Skip(1));
+            yield return lead;
+        }
+    }
 
     private static void MarkIgnored(DriverDevice d, IgnoredUpdate? entry)
     {
@@ -280,8 +298,9 @@ public sealed class ScanViewModel : ObservableObject
     private int _lastTotal;
 
     public int OutdatedCount => Outdated.Count;
-    public int UpToDateCount => UpToDate.Count;
-    public int MissingCount => Missing.Count;
+    // Devices, not rows: a row of 32 identical processors counts 32.
+    public int UpToDateCount => UpToDate.Sum(d => d.Count);
+    public int MissingCount => Missing.Sum(d => d.Count);
     public bool ShowUpToDate => _settings.ShowUpToDateDevices;
 
     public string LastScanText => _settings.LastScan is { } t
@@ -367,8 +386,7 @@ public sealed class ScanViewModel : ObservableObject
                     MarkIgnored(d, entry);
                     ignored++;
                 }
-                else if (_settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null &&
-                             string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase)) is { } kept)
+                else if (_settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null && i.IsFor(d.DeviceId)) is { } kept)
                     MarkIgnored(d, kept); // nothing to hide, but show "Kept on …"
             }
         }
@@ -395,11 +413,12 @@ public sealed class ScanViewModel : ObservableObject
         Outdated.Clear();
         Missing.Clear();
         UpToDate.Clear();
-        foreach (var d in devices.Where(d => d.CanUpdate && d.State != DeviceState.Missing).OrderBy(d => d.Name))
+        // Identical devices (same name, hardware ID, driver and offer) share one row.
+        foreach (var d in Fold(devices.Where(d => d.CanUpdate && d.State != DeviceState.Missing)).OrderBy(d => d.Name))
             Outdated.Add(d);
-        foreach (var d in devices.Where(d => d.State == DeviceState.Missing).OrderBy(d => d.Name))
+        foreach (var d in Fold(devices.Where(d => d.State == DeviceState.Missing)).OrderBy(d => d.Name))
             Missing.Add(d);
-        foreach (var d in devices.Where(d => !d.CanUpdate).OrderBy(d => d.ClassDisplay).ThenBy(d => d.Name))
+        foreach (var d in Fold(devices.Where(d => !d.CanUpdate)).OrderBy(d => d.ClassDisplay).ThenBy(d => d.Name))
             UpToDate.Add(d);
 
         _settings.LastScan = DateTime.Now;
@@ -416,7 +435,10 @@ public sealed class ScanViewModel : ObservableObject
 
     /// <summary>The full driver report for the last scan (English, for troubleshooting).</summary>
     public string DriverReportText() =>
-        DriverReport.Build(Outdated.ToList(), Missing.ToList(), UpToDate.ToList(), HeadlineEnglish, SummaryEnglish, BannerEnglish);
+        DriverReport.Build(Expand(Outdated), Expand(Missing), Expand(UpToDate), HeadlineEnglish, SummaryEnglish, BannerEnglish);
+
+    /// <summary>Every device behind the rows (the report lists each one).</summary>
+    private static List<DriverDevice> Expand(IEnumerable<DriverDevice> rows) => rows.SelectMany(r => r.Members).ToList();
 
     /// <summary>--demo: pretend a few real devices have updates, to preview the UI. Nothing installs.</summary>
     public bool DemoMode { get; init; }
@@ -472,10 +494,10 @@ public sealed class ScanViewModel : ObservableObject
         if (_settings.CheckVendorDrivers) { list.Add(Tx.Raw("NVIDIA")); list.Add(Tx.Raw("AMD")); }
         var sources = Tx.Raw(string.Join(", ", list.Select(x => x.ToString())));
         _summary = Missing.Count > 0
-            ? Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  {2} without a driver  ·  Sources: {3}", total, UpToDate.Count, Missing.Count, sources)
+            ? Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  {2} without a driver  ·  Sources: {3}", total, UpToDateCount, MissingCount, sources)
             : n == 0
             ? Tx.Of("Scanned {0} devices. Every driver is up to date.  ·  Sources: {1}", total, sources)
-            : Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  Sources: {2}", total, UpToDate.Count, sources);
+            : Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  Sources: {2}", total, UpToDateCount, sources);
         OnPropertyChanged(nameof(Headline));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(OutdatedCount));
@@ -489,6 +511,12 @@ public sealed class ScanViewModel : ObservableObject
         "full" or "driver" or "choose" => _settings.NvidiaInstall,
         _ => WindowsSetup.IsCustomized ? "choose" : "full",
     };
+
+    /// <summary>The devices folded into a row got the same driver: give them the row's result too (for the report).</summary>
+    private static void Mirror(DriverDevice d)
+    {
+        foreach (var t in d.Twins) { t.Message = d.Message; t.State = d.State; }
+    }
 
     private async Task UpdateAsync(IReadOnlyList<DriverDevice> targets)
     {
@@ -505,6 +533,7 @@ public sealed class ScanViewModel : ObservableObject
                 await Task.Delay(900);
                 d.Message = d == needsRestart ? Tx.Of("Installed — restart to finish") : Tx.Of("Updated ✓ (demo)");
                 d.State = DeviceState.Updated;
+                Mirror(d);
             }
             SetBanner(Tx.Of("Demo mode: nothing was actually installed."));
             if (_restart != RestartStage.Counting) Restart = RestartStage.Ask;
@@ -554,8 +583,10 @@ public sealed class ScanViewModel : ObservableObject
 
                 // Installers can switch the power plan or reset MSI mode: remember them to put back after.
                 var plan = await Task.Run(WindowsSetup.ActivePowerPlan);
-                var tuning = await Task.Run(() => DeviceTuning.Capture(d.DeviceId));
+                var tuning = await Task.Run(() => d.Members.Select(m => DeviceTuning.Capture(m.DeviceId)).ToList());
 
+                // One install covers the whole row: identical devices share the hardware ID, and Windows puts the
+                // new driver on every device that matches it.
                 var result = update.Kind switch
                 {
                     UpdateKind.WindowsUpdate => await Task.Run(() => WindowsUpdateDrivers.Install(update)),
@@ -566,7 +597,7 @@ public sealed class ScanViewModel : ObservableObject
                 if (plan.Guid.Length > 0 && (await Task.Run(WindowsSetup.ActivePowerPlan)).Guid != plan.Guid
                     && await Task.Run(() => WindowsSetup.SetActivePowerPlan(plan.Guid)))
                     keptPlan = plan.Name;
-                if (await Task.Run(() => DeviceTuning.Restore(tuning)) > 0)
+                if (await Task.Run(() => tuning.Sum(DeviceTuning.Restore)) > 0)
                     keptTuning.Add(d.Name);
                 d.Message = result.Message;
                 d.State = result.Success ? DeviceState.Updated : DeviceState.Failed;
@@ -577,6 +608,7 @@ public sealed class ScanViewModel : ObservableObject
                     reboot = true;
                     d.Message = Tx.Of("Installed — restart to finish");
                 }
+                Mirror(d);
             }
 
             // Or Windows itself now waits for a restart that wasn't pending before.

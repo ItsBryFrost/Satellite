@@ -56,6 +56,12 @@ public sealed class IgnoredUpdate
     /// <summary>Set when the user switched the device to a version of their choice and keeps it there: every update is hidden.</summary>
     public string? KeptVersion { get; set; }
 
-    public bool Matches(string deviceId, string offer) =>
-        string.Equals(DeviceId, deviceId, StringComparison.OrdinalIgnoreCase) && (Offer is null || Offer == offer);
+    /// <summary>The other identical devices that were shown in the same row (one entry covers them all).</summary>
+    public List<string>? Twins { get; set; }
+
+    public bool IsFor(string deviceId) =>
+        string.Equals(DeviceId, deviceId, StringComparison.OrdinalIgnoreCase)
+        || (Twins?.Any(t => string.Equals(t, deviceId, StringComparison.OrdinalIgnoreCase)) ?? false);
+
+    public bool Matches(string deviceId, string offer) => IsFor(deviceId) && (Offer is null || Offer == offer);
 }

@@ -389,7 +389,8 @@ public sealed class SettingsViewModel : ObservableObject
                 : DateTime.TryParseExact(i.OfferText, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out _)
                     ? Loc.T("Driver dated {0} skipped", i.OfferText!)
                     : Loc.T("Version {0} skipped", i.OfferText ?? "?");
-            rows.Add(new IgnoredRow(i, i.Name, what + "  ·  " + Loc.T("since {0}", i.Since.ToString("d", Loc.Culture))));
+            var name = i.Twins is { Count: > 0 } t ? i.Name + "  ×" + (t.Count + 1) : i.Name;
+            rows.Add(new IgnoredRow(i, name, what + "  ·  " + Loc.T("since {0}", i.Since.ToString("d", Loc.Culture))));
         }
         for (var k = Ignored.Count - 1; k >= 0; k--)
             if (!rows.Contains(Ignored[k])) Ignored.RemoveAt(k);
