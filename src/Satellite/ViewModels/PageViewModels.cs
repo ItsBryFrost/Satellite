@@ -19,7 +19,7 @@ public sealed class MainViewModel : ObservableObject
         AppUpdate = new AppUpdateViewModel(fakeUpdate, justUpdated, autoInstall);
         Scan = new ScanViewModel(Settings) { DemoMode = demo };
         Hardware = new HardwareViewModel();
-        Tools = new ToolsViewModel(Settings);
+        Tools = new ToolsViewModel(Settings, Scan, demo);
         SettingsPage = new SettingsViewModel(Settings, AppUpdate, Scan);
         About = new AboutViewModel();
         Report = new ReportViewModel(Scan);
@@ -101,9 +101,25 @@ public sealed record ToolCard(string Icon, string Title, string Description, str
 
 public sealed class ToolsViewModel : ObservableObject
 {
-    public ToolsViewModel(AppSettings settings)
+    private readonly AppSettings _settings;
+    private readonly ScanViewModel _scan;
+    private readonly bool _demo;
+
+    public ToolsViewModel(AppSettings settings, ScanViewModel scan, bool demo = false)
     {
-        Loc.Changed += () => OnPropertyChanged(nameof(Message));
+        _settings = settings;
+        _scan = scan;
+        _demo = demo;
+        Loc.Changed += () =>
+        {
+            OnPropertyChanged(nameof(Message));
+            OnPropertyChanged(nameof(DeviceHint));
+            foreach (var b in Backups) b.Refresh();
+            foreach (var d in DeviceMatches) d.RefreshText();
+        };
+        RollbackCommand = new AsyncRelayCommand(p => p is BackupRow r ? RollbackAsync(r) : Task.CompletedTask,
+            p => !_busy && p is BackupRow { CanRollBack: true });
+        OpenBackupCommand = new RelayCommand(p => { if (p is BackupRow r) SystemSafety.Open(r.Backup.Folder); });
         Cards = new()
         {
             new("", "Create Restore Point",
@@ -132,10 +148,146 @@ public sealed class ToolsViewModel : ObservableObject
     }
 
     public List<ToolCard> Cards { get; }
+    public ScanViewModel Scan => _scan;
 
     private Tx? _message;
     public string Message => _message?.ToString() ?? "";
     private void Say(Tx? text) { _message = text; OnPropertyChanged(nameof(Message)); }
+
+    // ----- install another version: find a device, open Other versions
+    private List<Models.DriverDevice>? _devices;
+    public ObservableCollection<Models.DriverDevice> DeviceMatches { get; } = new();
+    public ICommand OtherVersionsCommand => _scan.OtherVersionsCommand;
+
+    private string _deviceSearch = "";
+    public string DeviceSearch
+    {
+        get => _deviceSearch;
+        set { if (SetProperty(ref _deviceSearch, value)) FilterDevices(); }
+    }
+
+    public string DeviceHint => _devices is null ? Loc.T("Loading your devices…")
+        : _deviceSearch.Trim().Length == 0 ? Loc.T("Type part of a device name, like Bluetooth, Realtek or the name of your graphics card.")
+        : DeviceMatches.Count == 0 ? Loc.T("No device matches \"{0}\".", _deviceSearch.Trim()) : "";
+
+    private async Task LoadDevicesAsync()
+    {
+        if (_devices is not null) return;
+        // Reuse the last scan; otherwise read the device list (no update checks, a second or two).
+        var fromScan = _scan.AllDevices.Where(d => !d.DeviceId.StartsWith("DEMO", StringComparison.Ordinal)).ToList();
+        _devices = fromScan.Count > 0 ? fromScan : await Task.Run(DeviceScanner.Scan);
+        _devices = _devices.Where(d => !string.IsNullOrEmpty(d.DriverVersion)).OrderBy(d => d.Name).ToList();
+        FilterDevices();
+    }
+
+    private void FilterDevices()
+    {
+        var q = _deviceSearch.Trim();
+        DeviceMatches.Clear();
+        if (_devices is not null && q.Length > 0)
+            foreach (var d in _devices.Where(d => d.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                                || d.Manufacturer.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                                || d.ClassDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)).Take(12))
+                DeviceMatches.Add(d);
+        OnPropertyChanged(nameof(DeviceHint));
+    }
+
+    // ----- roll back to a Satellite backup
+    public ObservableCollection<BackupRow> Backups { get; } = new();
+    public int BackupCount => Backups.Count;
+    public ICommand RollbackCommand { get; }
+    public ICommand OpenBackupCommand { get; }
+    private bool _busy;
+    private bool _loading;
+    public bool Loading { get => _loading; private set => SetProperty(ref _loading, value); }
+
+    public async Task LoadBackupsAsync()
+    {
+        _ = LoadDevicesAsync();
+        if (Loading) return;
+        Loading = true;
+        try
+        {
+            var (list, installed) = _demo
+                ? (DemoBackups(), new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["DEMO\\GPU"] = "32.0.15.6094", ["DEMO\\NET"] = "2.1.4.2" })
+                : await Task.Run(() => (DriverRollback.List(), DriverRollback.InstalledVersions()));
+            Backups.Clear();
+            foreach (var b in list) Backups.Add(new BackupRow(b, DriverRollback.InstalledVersion(b.Info, installed)));
+            OnPropertyChanged(nameof(BackupCount));
+        }
+        finally { Loading = false; }
+    }
+
+    private async Task RollbackAsync(BackupRow row)
+    {
+        var info = row.Backup.Info;
+        var answer = MessageBox.Show(
+            Loc.T("Roll back {0} to driver {1}?\n\nWindows installs the backed-up driver in place of the one you have now. Windows Update may offer the newer driver again: use Skip this version on the Scan page to hide it.",
+                info.Name, row.VersionLabel),
+            "Satellite", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+
+        if (!_demo && !SystemSafety.IsAdmin)
+        {
+            var admin = MessageBox.Show(
+                Loc.T("Rolling back a driver needs administrator rights.\n\nRestart Satellite as administrator?"),
+                "Satellite", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (admin == MessageBoxResult.Yes) SystemSafety.RestartAsAdmin("--page tools");
+            return;
+        }
+
+        _busy = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            if (!_demo && _settings.CreateRestorePoint)
+            {
+                Say(Tx.Of("Creating a System Restore point before launch…"));
+                await Task.Run(() => SystemSafety.CreateRestorePoint("Satellite: before driver rollback"));
+            }
+            Say(Tx.Of("Rolling back {0}…", info.Name));
+            RollbackResult result;
+            if (_demo)
+            {
+                await Task.Delay(1200);
+                result = new(true, info.Class == "DISPLAY", Tx.Of("Demo mode: {0} would be back on driver {1}. Nothing changed.", info.Name, row.VersionLabel));
+            }
+            else
+            {
+                result = await Task.Run(() => DriverRollback.Restore(row.Backup));
+                if (result.Success && !result.RebootRequired && info.DeviceId.Length > 0
+                    && await Task.Run(() => SystemSafety.DeviceNeedsRestart(info.DeviceId)))
+                    result = result with { RebootRequired = true };
+            }
+            Say(result.Success && result.RebootRequired
+                ? Tx.Of("{0} A restart finishes it.", result.Message)
+                : result.Message);
+            if (result.Success && result.RebootRequired) _scan.AskRestart();
+            if (result.Success && !_demo) await LoadBackupsAsync();
+            else if (result.Success) row.MarkInstalled();
+        }
+        finally
+        {
+            _busy = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private static List<DriverBackup> DemoBackups()
+    {
+        var now = DateTime.Now;
+        DriverBackup Make(string id, string name, string cls, string version, DateTime date, DateTime when) =>
+            new(SystemSafety.BackupFolder, "demo.inf", new BackupInfo
+            {
+                DeviceId = id, Name = name, Class = cls, Version = version, Date = date, BackedUp = when,
+            });
+        return new()
+        {
+            Make("DEMO\\GPU", "NVIDIA GeForce RTX 4070", "DISPLAY", "32.0.15.5612", new DateTime(2024, 6, 11), now.AddDays(-2)),
+            Make("DEMO\\NET", "Realtek Gaming 2.5GbE Family Controller", "NET", "2.1.4.2", new DateTime(2024, 9, 3), now.AddDays(-9)),
+            Make("DEMO\\AUDIO", "Realtek High Definition Audio", "MEDIA", "6.0.9600.1", new DateTime(2023, 12, 5), now.AddDays(-30)),
+        };
+    }
 
     private async Task CreateRestorePointAsync()
     {
@@ -150,6 +302,49 @@ public sealed class ToolsViewModel : ObservableObject
     }
 }
 
+/// <summary>One driver backup in the Tools list.</summary>
+public sealed class BackupRow : ObservableObject
+{
+    private string? _installed;
+
+    public BackupRow(DriverBackup backup, string? installedVersion)
+    {
+        Backup = backup;
+        _installed = installedVersion;
+    }
+
+    public DriverBackup Backup { get; }
+    public string Name => Backup.Info.Name;
+    public string Icon => Models.DeviceClasses.Icon(Backup.Info.Class);
+    public string VersionLabel => Backup.Info.Version ?? Backup.Info.Date?.ToString("yyyy-MM-dd") ?? "?";
+
+    /// <summary>The backup is the driver the device has right now: nothing to roll back to.</summary>
+    public bool IsCurrent => DriverRollback.SameVersion(_installed, Backup.Info.Version);
+    public bool CanRollBack => !IsCurrent;
+
+    public string Detail
+    {
+        get
+        {
+            var parts = new List<string> { Loc.T("Driver {0}", Backup.Info.Version ?? "?") };
+            if (Backup.Info.Date is { } d) parts.Add(Loc.T("dated {0}", d.ToString("yyyy-MM-dd")));
+            parts.Add(Loc.T("backed up {0}", Backup.Info.BackedUp.ToString("g", Loc.Culture)));
+            return string.Join("  ·  ", parts);
+        }
+    }
+
+    public string Status => IsCurrent ? Loc.T("Installed now")
+        : _installed is not null ? Loc.T("You have {0} now", _installed) : "";
+
+    public void MarkInstalled()
+    {
+        _installed = Backup.Info.Version;
+        Refresh();
+    }
+
+    public void Refresh() => OnPropertyChanged(string.Empty);
+}
+
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly AppSettings _s;
@@ -162,13 +357,49 @@ public sealed class SettingsViewModel : ObservableObject
         AppUpdate = appUpdate;
         SaveReportCommand = new RelayCommand(_ => SaveReport(), _ => _scan.HasResults);
         CopyReportCommand = new RelayCommand(_ => CopyReport(), _ => _scan.HasResults);
-        Loc.Changed += () => OnPropertyChanged(string.Empty);
+        StopIgnoringCommand = new RelayCommand(p => { if (p is IgnoredRow r) _scan.StopIgnoring(r.Entry); });
+        Loc.Changed += () => { LoadIgnored(); OnPropertyChanged(string.Empty); };
+        _scan.IgnoredChanged += LoadIgnored;
+        LoadIgnored();
         _scan.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(ScanViewModel.State)) return;
             OnPropertyChanged(nameof(ReportHint));
             CommandManager.InvalidateRequerySuggested();
         };
+    }
+
+    // ----- ignore list
+    public sealed record IgnoredRow(IgnoredUpdate Entry, string Name, string Detail);
+
+    public ObservableCollection<IgnoredRow> Ignored { get; } = new();
+    public int IgnoredCount => Ignored.Count;
+    public ICommand StopIgnoringCommand { get; }
+
+    private void LoadIgnored()
+    {
+        // Update in place (no Clear) so the list doesn't flicker and screen readers keep their place.
+        var rows = new List<IgnoredRow>();
+        foreach (var i in _s.Ignored.OrderBy(i => i.Name))
+        {
+            var what = i.KeptVersion is not null
+                ? Loc.T("Kept on version {0}, newer updates hidden", i.KeptVersion)
+                : i.Offer is null
+                ? Loc.T("All updates ignored")
+                : DateTime.TryParseExact(i.OfferText, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out _)
+                    ? Loc.T("Driver dated {0} skipped", i.OfferText!)
+                    : Loc.T("Version {0} skipped", i.OfferText ?? "?");
+            rows.Add(new IgnoredRow(i, i.Name, what + "  ·  " + Loc.T("since {0}", i.Since.ToString("d", Loc.Culture))));
+        }
+        for (var k = Ignored.Count - 1; k >= 0; k--)
+            if (!rows.Contains(Ignored[k])) Ignored.RemoveAt(k);
+        for (var k = 0; k < rows.Count; k++)
+        {
+            if (k < Ignored.Count && Ignored[k] == rows[k]) continue;
+            var at = Ignored.IndexOf(rows[k]);
+            if (at >= 0) Ignored.Move(at, k); else Ignored.Insert(k, rows[k]);
+        }
+        OnPropertyChanged(nameof(IgnoredCount));
     }
 
     // ----- driver report (troubleshooting)

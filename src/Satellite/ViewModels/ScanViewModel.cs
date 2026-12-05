@@ -22,6 +22,12 @@ public sealed class ScanViewModel : ObservableObject
             p => !_busyUpdating && p is DriverDevice { CanUpdate: true });
         UpdateAllCommand = new AsyncRelayCommand(_ => UpdateAsync(Outdated.Where(d => d.CanUpdate).ToList()),
             _ => !_busyUpdating && Outdated.Any(d => d.CanUpdate));
+        IgnoreVersionCommand = new RelayCommand(p => { if (p is DriverDevice d) Ignore(d, allUpdates: false); },
+            p => !_busyUpdating && p is DriverDevice { CanUpdate: true, Update: not null });
+        IgnoreDeviceCommand = new RelayCommand(p => { if (p is DriverDevice d) Ignore(d, allUpdates: true); },
+            p => !_busyUpdating && p is DriverDevice { CanUpdate: true, Update: not null });
+        OtherVersionsCommand = new RelayCommand(p => { if (p is DriverDevice d) Views.VersionsWindow.Open(d); },
+            p => !_busyUpdating && p is DriverDevice);
         RestartNowCommand = new RelayCommand(_ => RestartNow(), _ => _restart is RestartStage.Ask or RestartStage.Later);
         RestartLaterCommand = new RelayCommand(_ => { _restartError = null; Restart = RestartStage.Later; }, _ => _restart == RestartStage.Ask);
         CancelRestartCommand = new RelayCommand(_ => CancelRestart(), _ => _restart == RestartStage.Counting);
@@ -38,6 +44,118 @@ public sealed class ScanViewModel : ObservableObject
     public ICommand ScanCommand { get; }
     public ICommand UpdateCommand { get; }
     public ICommand UpdateAllCommand { get; }
+
+    // ----- ignore list: the user hides one version of a driver, or every update for a device.
+
+    public ICommand IgnoreVersionCommand { get; }
+    public ICommand IgnoreDeviceCommand { get; }
+
+    /// <summary>Opens the Other versions window: pick an older (or newer) driver for a device.</summary>
+    public ICommand OtherVersionsCommand { get; }
+
+    /// <summary>Every device from the last scan.</summary>
+    public IEnumerable<DriverDevice> AllDevices => Outdated.Concat(Missing).Concat(UpToDate);
+
+    /// <summary>Raised when the ignore list changes, so Settings can show it again.</summary>
+    public event Action? IgnoredChanged;
+
+    private static readonly Tx IgnoredTx = Tx.Of("Ignored");
+
+    private void Ignore(DriverDevice d, bool allUpdates)
+    {
+        var update = d.Update!;
+        _settings.Ignored.RemoveAll(i => string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+        _settings.Ignored.Add(new IgnoredUpdate
+        {
+            DeviceId = d.DeviceId,
+            Name = d.Name,
+            Offer = allUpdates ? null : update.Identity,
+            OfferText = update.NewText,
+        });
+        _settings.Save();
+
+        MarkIgnored(d, null);
+        Outdated.Remove(d);
+        Missing.Remove(d);
+        InsertSorted(UpToDate, d);
+        RefreshSummary(_lastTotal);
+        SetBanner(allUpdates
+            ? Tx.Of("Satellite won't offer updates for {0} again. Undo it in Settings > Ignored updates.", d.Name)
+            : Tx.Of("Hid this update for {0} ({1}). A newer one still shows up. Undo it in Settings > Ignored updates.", d.Name, update.NewText));
+        IgnoredChanged?.Invoke();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Takes an entry off the ignore list; if its device is in the current results, offers the update again.</summary>
+    public void StopIgnoring(IgnoredUpdate entry)
+    {
+        _settings.Ignored.Remove(entry);
+        _settings.Save();
+        var d = UpToDate.FirstOrDefault(x => x.IsIgnored && string.Equals(x.DeviceId, entry.DeviceId, StringComparison.OrdinalIgnoreCase));
+        if (d is not null)
+        {
+            d.IsIgnored = false;
+            d.SkipReason = null;
+            if (d.Update is not null)
+            {
+                d.State = d.OfferState;
+                UpToDate.Remove(d);
+                InsertSorted(d.State == DeviceState.Missing ? Missing : Outdated, d, byClass: false);
+                RefreshSummary(_lastTotal);
+            }
+        }
+        IgnoredChanged?.Invoke();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>
+    /// The user put the device on a version of their choice (Other versions) and wants to stay there:
+    /// hide every update for it until they undo it in Settings.
+    /// </summary>
+    public void KeepVersion(DriverDevice d, string version)
+    {
+        _settings.Ignored.RemoveAll(i => string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+        var entry = new IgnoredUpdate { DeviceId = d.DeviceId, Name = d.Name, Offer = null, OfferText = version, KeptVersion = version };
+        _settings.Ignored.Add(entry);
+        _settings.Save();
+        var wasOffered = d.CanUpdate && d.Update is not null;
+        MarkIgnored(d, entry);
+        if (wasOffered || Outdated.Contains(d) || Missing.Contains(d))
+        {
+            Outdated.Remove(d);
+            Missing.Remove(d);
+            if (!UpToDate.Contains(d)) InsertSorted(UpToDate, d);
+            RefreshSummary(_lastTotal);
+        }
+        IgnoredChanged?.Invoke();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Takes the device off the ignore list (after the user picked "get updates again").</summary>
+    public void StopKeeping(DriverDevice d)
+    {
+        var entry = _settings.Ignored.FirstOrDefault(i => string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+        if (entry is not null) StopIgnoring(entry);
+    }
+
+    public IgnoredUpdate? KeptEntry(DriverDevice d) =>
+        _settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null && string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase));
+
+    private static void MarkIgnored(DriverDevice d, IgnoredUpdate? entry)
+    {
+        if (d.State is DeviceState.Missing or DeviceState.Outdated) d.OfferState = d.State;
+        d.IsIgnored = true;
+        d.SkipReason = entry?.KeptVersion is { } kept ? Tx.Of("Kept on {0}", kept) : IgnoredTx;
+        d.State = DeviceState.UpToDate; // the offer stays in d.Update for the driver report
+    }
+
+    private static void InsertSorted(ObservableCollection<DriverDevice> list, DriverDevice d, bool byClass = true)
+    {
+        var key = byClass ? d.ClassDisplay + "\t" + d.Name : d.Name;
+        var i = 0;
+        while (i < list.Count && string.Compare(byClass ? list[i].ClassDisplay + "\t" + list[i].Name : list[i].Name, key, StringComparison.CurrentCulture) < 0) i++;
+        list.Insert(i, d);
+    }
 
     // ----- restart: after an update that needs one, the user picks Restart now or Restart later.
 
@@ -114,6 +232,12 @@ public sealed class ScanViewModel : ObservableObject
             }
         };
         _restartTimer.Start();
+    }
+
+    /// <summary>Another page changed a driver that needs a restart (a rollback): show the restart choice.</summary>
+    public void AskRestart()
+    {
+        if (_restart != RestartStage.Counting) Restart = RestartStage.Ask;
     }
 
     private void CancelRestart()
@@ -231,6 +355,26 @@ public sealed class ScanViewModel : ObservableObject
 
         if (DemoMode) InjectDemoUpdates(devices);
 
+        // Hide what the user put on the ignore list.
+        var ignored = 0;
+        if (_settings.Ignored.Count > 0)
+        {
+            foreach (var d in devices)
+            {
+                var entry = d.Update is null ? null : _settings.Ignored.FirstOrDefault(i => i.Matches(d.DeviceId, d.Update.Identity));
+                if (d.CanUpdate && entry is not null)
+                {
+                    MarkIgnored(d, entry);
+                    ignored++;
+                }
+                else if (_settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null &&
+                             string.Equals(i.DeviceId, d.DeviceId, StringComparison.OrdinalIgnoreCase)) is { } kept)
+                    MarkIgnored(d, kept); // nothing to hide, but show "Kept on …"
+            }
+        }
+        if (ignored > 0)
+            AddBanner(new[] { Tx.Of("Hid {0} ignored update(s). Manage them in Settings > Ignored updates.", ignored) });
+
         // Leave alone what the user turned off on purpose.
         var printingOff = WindowsSetup.PrintingOff;
         var skipped = 0;
@@ -340,7 +484,7 @@ public sealed class ScanViewModel : ObservableObject
     }
 
     /// <summary>The NVIDIA install mode to use now: the setting, or on "auto" NVIDIA's installer on customized Windows.</summary>
-    private string NvidiaMode() => _settings.NvidiaInstall switch
+    public string NvidiaMode() => _settings.NvidiaInstall switch
     {
         "full" or "driver" or "choose" => _settings.NvidiaInstall,
         _ => WindowsSetup.IsCustomized ? "choose" : "full",
@@ -401,7 +545,7 @@ public sealed class ScanViewModel : ObservableObject
                 if (_settings.BackupBeforeUpdate)
                 {
                     d.Message = Tx.Of("Backing up…");
-                    await Task.Run(() => SystemSafety.BackupDriver(d.InfName, d.Name));
+                    await Task.Run(() => SystemSafety.BackupDriver(d));
                 }
 
                 d.Message = Tx.Of("Installing…");

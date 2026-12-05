@@ -21,6 +21,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <Border Width="46" Height="46" CornerRadius="23" Background="{StaticResource BlueSoftBrush}">
@@ -62,6 +63,103 @@
                                TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding ShowStatus, Converter={StaticResource BoolVis}}" />
                 </Grid>
+
+                <!-- Ignore: hide this version, or every update for this device. -->
+                <Grid Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center"
+                      Visibility="{Binding CanUpdate, Converter={StaticResource BoolVis}}">
+                    <ToggleButton x:Name="IgnoreToggle" Width="40" Height="40" Cursor="Hand"
+                                  Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                  ToolTip="{l:T 'Ignore'}" AutomationProperties.Name="{l:T 'Ignore'}"
+                                  IsChecked="{Binding IsOpen, ElementName=IgnorePopup, Mode=TwoWay}"
+                                  IsHitTestVisible="{Binding IsOpen, ElementName=IgnorePopup, Converter={StaticResource Not}}">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <Border x:Name="Bd" CornerRadius="20" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                                    <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                               Foreground="{StaticResource BlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlueBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlueBrush}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                    </ToggleButton>
+                    <Popup x:Name="IgnorePopup" PlacementTarget="{Binding ElementName=IgnoreToggle}" Placement="Bottom"
+                           HorizontalOffset="-250" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                        <Border Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="12" Padding="6" Margin="8" Width="290">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" Color="#0B1B4D" />
+                            </Border.Effect>
+                            <StackPanel>
+                                <Button Command="{Binding Tag.IgnoreVersionCommand, ElementName=IgnoreToggle}" CommandParameter="{Binding}"
+                                        Cursor="Hand" AutomationProperties.Name="{l:T 'Skip this version'}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="12,9">
+                                                <StackPanel>
+                                                    <TextBlock Text="{l:T 'Skip this version'}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{l:T 'Hide it. A newer version still shows up.'}" Style="{StaticResource Muted}"
+                                                               FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Command="{Binding Tag.IgnoreDeviceCommand, ElementName=IgnoreToggle}" CommandParameter="{Binding}"
+                                        Cursor="Hand" AutomationProperties.Name="{l:T 'Always ignore this device'}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="12,9">
+                                                <StackPanel>
+                                                    <TextBlock Text="{l:T 'Always ignore this device'}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{l:T 'Never offer updates for it again.'}" Style="{StaticResource Muted}"
+                                                               FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button Command="{Binding Tag.OtherVersionsCommand, ElementName=IgnoreToggle}" CommandParameter="{Binding}"
+                                        Cursor="Hand" AutomationProperties.Name="{l:T 'Other versions…'}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="12,9">
+                                                <StackPanel>
+                                                    <TextBlock Text="{l:T 'Other versions…'}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{l:T 'Pick an older or newer driver yourself.'}" Style="{StaticResource Muted}"
+                                                               FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
             </Grid>
         </Border>
     </DataTemplate>
@@ -76,6 +174,7 @@
                     <ColumnDefinition Width="200" />
                     <ColumnDefinition Width="110" />
                     <ColumnDefinition Width="30" />
+                    <ColumnDefinition Width="44" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="{Binding Icon}" HorizontalAlignment="Left" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -94,8 +193,40 @@
                         Visibility="{Binding IsSkipped, Converter={StaticResource BoolVis}}">
                     <TextBlock Text="{Binding SkipText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" />
                 </Border>
+                <Button Grid.Column="5" Style="{StaticResource RoundIconButton}" Content="&#xE81C;" HorizontalAlignment="Right"
+                        ToolTip="{l:T 'Other versions…'}" AutomationProperties.Name="{l:T 'Other versions…'}"
+                        Command="{Binding DataContext.OtherVersionsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}" />
             </Grid>
         </Border>
+    </DataTemplate>
+
+    <!-- Restart now / Restart later, shared by the Scan page (after updates) and Tools (after a rollback). Bound to ScanViewModel. -->
+    <DataTemplate x:Key="RestartCard">
+                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14" BorderBrush="{StaticResource BlueBrush}" BorderThickness="2"
+                        Visibility="{Binding ShowRestart, Converter={StaticResource BoolVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" FontSize="22" Foreground="{StaticResource BlueBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding RestartTitle}" FontWeight="SemiBold" FontSize="15" />
+                            <TextBlock Text="{Binding RestartText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'Restart later'}" Command="{Binding RestartLaterCommand}"
+                                    Margin="0,0,10,0" Visibility="{Binding RestartAsking, Converter={StaticResource BoolVis}}" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T 'Restart now'}" Command="{Binding RestartNowCommand}"
+                                    Visibility="{Binding RestartCounting, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'Cancel restart'}" Command="{Binding CancelRestartCommand}"
+                                    Visibility="{Binding RestartCounting, Converter={StaticResource BoolVis}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ScanViewModel}">
@@ -223,30 +354,7 @@
 
                 <StackPanel Grid.Row="1">
                 <!-- After an update that needs a restart: the user picks Restart now or Restart later. -->
-                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14" BorderBrush="{StaticResource BlueBrush}" BorderThickness="2"
-                        Visibility="{Binding ShowRestart, Converter={StaticResource BoolVis}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" FontSize="22" Foreground="{StaticResource BlueBrush}"
-                                   VerticalAlignment="Center" Margin="0,0,14,0" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding RestartTitle}" FontWeight="SemiBold" FontSize="15" />
-                            <TextBlock Text="{Binding RestartText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                            <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'Restart later'}" Command="{Binding RestartLaterCommand}"
-                                    Margin="0,0,10,0" Visibility="{Binding RestartAsking, Converter={StaticResource BoolVis}}" />
-                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T 'Restart now'}" Command="{Binding RestartNowCommand}"
-                                    Visibility="{Binding RestartCounting, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
-                            <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'Cancel restart'}" Command="{Binding CancelRestartCommand}"
-                                    Visibility="{Binding RestartCounting, Converter={StaticResource BoolVis}}" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RestartCard}" Focusable="False" />
 
                 <Border Background="{StaticResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,14"
                         Visibility="{Binding Banner, Converter={StaticResource TextVis}}">
@@ -369,6 +477,8 @@
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
             </Border>
             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,10,24">
+              <StackPanel>
+                <ContentControl Content="{Binding Scan}" ContentTemplate="{StaticResource RestartCard}" Focusable="False" Margin="0,0,12,0" />
                 <ItemsControl ItemsSource="{Binding Cards}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -398,6 +508,92 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- Pick any version of a driver: find the device, then Other versions -->
+                <TextBlock Text="{l:T 'INSTALL ANOTHER VERSION'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,12,0,8" />
+                <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,12,12">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'Know a driver version that works better? Find the device, then pick any version Satellite can find: older or newer.'}"
+                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                        <TextBox Style="{StaticResource Field}" Text="{Binding DeviceSearch, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="{l:T 'Search your devices'}" AutomationProperties.Name="{l:T 'Search your devices'}" />
+                        <TextBlock Text="{Binding DeviceHint}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="2,8,0,0"
+                                   Visibility="{Binding DeviceHint, Converter={StaticResource TextVis}}" />
+                        <ItemsControl ItemsSource="{Binding DeviceMatches}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="15" Foreground="{StaticResource BlueBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                            <TextBlock Style="{StaticResource Muted}" FontSize="12">
+                                                <Run Text="{Binding ClassDisplay, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding VersionText, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Style="{StaticResource BlueButton}" Padding="14,7" FontSize="13"
+                                                Content="{l:T 'Versions'}"
+                                                Command="{Binding DataContext.OtherVersionsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Roll back to a driver Satellite backed up before an update -->
+                <TextBlock Text="{l:T 'ROLL BACK A DRIVER'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,12,0,8" />
+                <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'Satellite backs up each driver before it replaces it. Put one back if the new driver gives you trouble.'}"
+                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8" />
+                        <TextBlock Text="{l:T 'No backups yet. They appear here after Satellite updates a driver.'}"
+                                   Style="{StaticResource Muted}" FontStyle="Italic" TextWrapping="Wrap" Margin="0,4"
+                                   Visibility="{Binding BackupCount, Converter={StaticResource CountVis}, ConverterParameter=zero}" />
+                        <ItemsControl ItemsSource="{Binding Backups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="16" Foreground="{StaticResource BlueBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Status}" Foreground="{StaticResource BlueBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"
+                                                       Visibility="{Binding Status, Converter={StaticResource TextVis}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource SecondaryButton}" Padding="14,7" FontSize="13" Margin="0,0,10,0"
+                                                    Content="{l:T 'Open folder'}"
+                                                    Command="{Binding DataContext.OpenBackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Style="{StaticResource BlueButton}" Padding="16,7" FontSize="13"
+                                                    Content="{l:T 'Roll back'}"
+                                                    Command="{Binding DataContext.RollbackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+              </StackPanel>
             </ScrollViewer>
         </Grid>
     </DataTemplate>
@@ -506,6 +702,35 @@
                             </StackPanel>
                             <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding ShowUpToDateDevices}" VerticalAlignment="Center" Margin="16,0,0,0" />
                         </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{l:T 'IGNORED UPDATES'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
+                <Border Style="{StaticResource Card}" Padding="20,14">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'Nothing ignored. Use the menu next to Update to hide a driver you don\'t want.'}"
+                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4"
+                                   Visibility="{Binding IgnoredCount, Converter={StaticResource CountVis}, ConverterParameter=zero}" />
+                        <ItemsControl ItemsSource="{Binding Ignored}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="16,7" FontSize="13"
+                                                Content="{l:T 'Stop ignoring'}" Margin="16,0,0,0"
+                                                Command="{Binding DataContext.StopIgnoringCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 

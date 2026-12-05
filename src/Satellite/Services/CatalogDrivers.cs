@@ -140,6 +140,56 @@ public static class CatalogDrivers
         return warnings.ToList();
     }
 
+    /// <summary>
+    /// Every driver version the catalog has for this device (newer and older), newest first, for "Other versions".
+    /// Same checks as updates: it must fit this Windows and the catalog must list one of the device's IDs.
+    /// </summary>
+    public static async Task<List<DriverUpdate>> ListVersionsAsync(DriverDevice d, int max = 30)
+    {
+        var build = Environment.OSVersion.Version.Build;
+        var terms = SearchTerms(d).ToList();
+        if (terms.Count == 0) return new();
+        var rows = (await Task.WhenAll(terms.Select(async t => { try { return await SearchAsync(t); } catch { return new List<Row>(); } })))
+            .SelectMany(r => r)
+            .Where(r => FitsThisWindows(r, build))
+            .GroupBy(r => r.Version)
+            .OrderByDescending(g => g.Key, Comparer<string>.Create(VendorDrivers.Compare))
+            .Take(max)
+            .Select(g => g.OrderByDescending(r => r.Products.Contains("Windows 11", StringComparison.OrdinalIgnoreCase)).First())
+            .ToList();
+
+        var ids = d.HardwareIds.Concat(d.CompatibleIds).Select(h => h.ToLowerInvariant()).ToList();
+        using var gate = new SemaphoreSlim(Parallel);
+        var found = await Task.WhenAll(rows.Select(async row =>
+        {
+            await gate.WaitAsync();
+            try
+            {
+                var info = await DetailsAsync(row.UpdateId);
+                if (info is null || !ids.Any(info.HardwareIds.Contains)) return null;
+                return new DriverUpdate
+                {
+                    Title = row.Title,
+                    HardwareId = d.HardwareIds.FirstOrDefault() ?? d.DeviceId,
+                    Date = info.Date,
+                    Provider = info.Provider,
+                    Model = info.Model,
+                    SizeBytes = row.SizeBytes,
+                    Source = "Microsoft Update Catalog",
+                    Kind = UpdateKind.Catalog,
+                    Version = row.Version,
+                    InstalledVersion = d.DriverVersion,
+                    CatalogId = row.UpdateId,
+                    DetailsUrl = Base + "ScopedViewInline.aspx?updateid=" + row.UpdateId,
+                    Downgrade = true,
+                };
+            }
+            catch { return null; }
+            finally { gate.Release(); }
+        }));
+        return found.OfType<DriverUpdate>().ToList();
+    }
+
     /// <summary>Catalog search strings for a device, most specific first (e.g. "VEN_1022&amp;DEV_1649", "AMDI0030").</summary>
     public static IEnumerable<string> SearchTerms(DriverDevice d)
     {
@@ -294,6 +344,26 @@ public static class CatalogDrivers
             var (expandCode, _) = await RunAsync("expand.exe", $"\"{cab}\" -F:* \"{work}\"");
             if (expandCode != 0 || !Directory.EnumerateFiles(work, "*.inf", SearchOption.AllDirectories).Any())
                 return new(false, false, Tx.Of("Couldn't unpack the driver."));
+
+            if (update.Downgrade)
+            {
+                // A version the user picked: put exactly this one on the device, even if Windows ranks the current one higher.
+                var device = DriverRollback.DeviceIds(deviceId);
+                RollbackResult? forced = null;
+                foreach (var inf in Directory.EnumerateFiles(work, "*.inf", SearchOption.AllDirectories))
+                {
+                    forced = await Task.Run(() => DriverRollback.ForceInstall(inf, device, update.Model ?? update.Title));
+                    if (forced.Success) break;
+                }
+                if (forced is not { Success: true })
+                    return new(false, false, forced?.Message ?? Tx.Of("Couldn't unpack the driver."));
+                progress.Report(Tx.Of("Verifying…"));
+                var after = InstalledVersion(deviceId);
+                if (after is not null && update.Version is not null && VendorDrivers.Compare(after, update.Version) == 0)
+                    return new(true, forced.RebootRequired, Tx.Of("Now on {0} ✓", after));
+                if (forced.RebootRequired) return new(true, true, Tx.Of("Installed — restart to finish"));
+                return new(false, false, after is null ? Tx.Of("Windows kept the current driver.") : Tx.Of("Windows kept {0}.", after));
+            }
 
             var (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(work, "*.inf")}\" /subdirs /install");
             var reboot = code == 3010 || output.Contains("reboot", StringComparison.OrdinalIgnoreCase) && output.Contains("required", StringComparison.OrdinalIgnoreCase);

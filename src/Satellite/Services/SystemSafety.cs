@@ -124,13 +124,18 @@ public static class SystemSafety
     }
 
     /// <summary>Exports the currently installed third-party driver package with pnputil before replacing it.</summary>
-    public static string? BackupDriver(string? infName, string deviceName)
+    public static string? BackupDriver(Models.DriverDevice device)
     {
+        var infName = device.InfName;
+        var deviceName = device.Name;
         if (string.IsNullOrWhiteSpace(infName) || !infName.StartsWith("oem", StringComparison.OrdinalIgnoreCase))
             return null; // inbox Windows drivers ship with Windows, nothing to back up
 
         var safe = string.Concat(deviceName.Split(Path.GetInvalidFileNameChars())).Trim();
         var dir = Path.Combine(BackupFolder, DateTime.Now.ToString("yyyy-MM-dd_HHmm"), safe);
+        // Several devices can share a name (AMD GPIO Controller): give each its own folder.
+        for (var n = 2; Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any(); n++)
+            dir = Path.Combine(BackupFolder, DateTime.Now.ToString("yyyy-MM-dd_HHmm"), $"{safe} ({n})");
         Directory.CreateDirectory(dir);
 
         var psi = new ProcessStartInfo("pnputil.exe", $"/export-driver {infName} \"{dir}\"")
@@ -142,7 +147,21 @@ public static class SystemSafety
         using var p = Process.Start(psi)!;
         p.StandardOutput.ReadToEnd();
         p.WaitForExit(60_000);
-        return p.ExitCode == 0 ? dir : null;
+        if (p.ExitCode != 0) return null;
+        // Remember which device and version this is, so Tools can roll back to it.
+        DriverRollback.WriteInfo(dir, new BackupInfo
+        {
+            DeviceId = device.DeviceId,
+            Name = device.Name,
+            Class = device.Class,
+            Version = device.DriverVersion,
+            Date = device.DriverDate,
+            Provider = device.DriverProvider,
+            InfName = infName,
+            HardwareIds = device.HardwareIds.ToList(),
+            BackedUp = DateTime.Now,
+        });
+        return dir;
     }
 
     public static void Open(string target)

@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         };
         if (name == nameof(NavHardware)) await _vm.Hardware.EnsureLoadedAsync();
         if (name == nameof(NavReport)) await _vm.Report.EnsureLoadedAsync();
+        if (name == nameof(NavTools)) await _vm.Tools.LoadBackupsAsync();
     }
 
     // ----- language menu

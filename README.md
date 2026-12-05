@@ -16,9 +16,12 @@
   - **AMD** (AMD Software: Adrenalin Edition for Radeon, and AMD Chipset Software for Ryzen)
 - **Signature check.** NVIDIA and AMD installers must be signed by that company before they run, and the new version is verified after install.
 - **Update or Update All.** Install a single driver or all of them at once.
+- **Ignore list.** The menu next to Update hides a driver you don't want: **Skip this version** (a newer one still shows up) or **Always ignore this device**. Undo it in Settings > Ignored updates.
 - **Safety first:**
   - creates a **System Restore point** before updating
   - **backs up** the current driver (`pnputil /export-driver`) before replacing it
+- **Roll back a driver.** Tools > Roll back a driver lists every driver Satellite backed up, with the version you have now. One click puts the old one back (it asks first, needs admin, and offers Restart now or later when needed).
+- **Install any version.** Know an older (or newer) driver that works better? **Other versions** on a device (or Tools > Install another version) lists every version Satellite can find, from your backups, the drivers already on your PC, the Microsoft Update Catalog and NVIDIA's archive. Search for the exact number, pick it, and Satellite installs exactly that one. It can then keep the device on that version and hide newer updates until you undo it. Lists are fetched only when you open them, nothing is stored, and only the version you pick is downloaded.
 - **Hardware Info.** CPU, GPU, RAM, motherboard, BIOS, storage and network at a glance.
 - **Tools.** Restore point, driver backups, System Restore, Device Manager and more.
 - **Updates itself.** When a new Satellite version is out, a card pops up in the sidebar; one click downloads it (checked against GitHub's SHA-256) and restarts.
@@ -66,6 +69,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | `--custom-windows [name]` | Behave as on a customized Windows (careful mode) to preview it |
 | `--tall` | Make the window very tall before `--screenshot`, to capture long lists |
 | `--fake-update 9.9.9` | Show the new-version card for a pretend release (nothing installs) |
+| `--versions "device name" file.txt` | Write every version each source finds for that device, then exit |
 
 ## How it works
 
@@ -74,7 +78,9 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | Scan | WMI `Win32_PnPSignedDriver` + `Win32_PnPEntity` (hardware & compatible IDs) |
 | Find updates | Windows Update Agent COM API: `IsInstalled=0 and Type='Driver'`, matched by hardware ID |
 | Restore point | WMI `SystemRestore.CreateRestorePoint` |
-| Backup | `pnputil /export-driver` |
+| Backup | `pnputil /export-driver`, plus a small `satellite-backup.json` naming the device and version |
+| Roll back | `UpdateDriverForPlugAndPlayDevices` with the force flag, so Windows installs the backed-up (older) driver on that device |
+| Other versions | Driver store (`pnputil /enum-devices /drivers`), Satellite backups, Microsoft Update Catalog search by hardware ID, NVIDIA's driver archive by GPU model. Forced installs only use IDs that name that exact hardware, never generic class IDs |
 | Update Catalog | Searches catalog.update.microsoft.com by hardware ID, then only offers a driver whose catalog hardware-ID list contains the device's ID, whose version and date are newer, and that fits your Windows build |
 | NVIDIA | NVIDIA's driver lookup service, by GPU device ID, OS and notebook/desktop |
 | AMD | AMD's installer manifest (`drivers.amd.com/.../version.json`) for Radeon; the AMD support page for Chipset Software |
@@ -91,6 +97,7 @@ Done:
 - [x] English, Português, Español
 - [x] Driver report for troubleshooting
 - [x] Customized Windows support and restart choice (0.3.2)
+- [x] Ignore list, driver rollback and install any driver version (0.3.3)
 
 Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2:
 
@@ -105,8 +112,6 @@ Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2
 
 Later:
 
-- [ ] Ignore list (never offer a driver again)
-- [ ] Driver rollback from Satellite backups
 - [ ] Intel graphics and chipset
 - [ ] Group identical devices (several "AMD GPIO Controller" rows)
 - [ ] Scheduled scans and tray icon

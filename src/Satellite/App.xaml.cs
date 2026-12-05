@@ -46,6 +46,45 @@ public partial class App : Application
         // --tall : make the window very tall before the screenshot, to capture long lists.
         if (e.Args.Contains("--tall")) { window.MaxHeight = double.PositiveInfinity; window.Height = 2400; }
         if (shot is not null || report is not null) _ = CaptureAsync(window, vm, shot, report);
+
+        // --versions "<device name>" <file.txt> : write every version each source finds for that device, then exit (for testing).
+        var vi = Array.IndexOf(e.Args, "--versions");
+        if (vi >= 0 && e.Args.Length > vi + 2) _ = VersionsDumpAsync(e.Args[vi + 1], e.Args[vi + 2]);
+    }
+
+    private static async Task VersionsDumpAsync(string name, string file)
+    {
+        var lines = new List<string>();
+        try
+        {
+            var d = (await Task.Run(Satellite.Services.DeviceScanner.Scan))
+                .FirstOrDefault(x => x.Name.Contains(name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(x.DriverVersion));
+            if (d is null) lines.Add("no device matches " + name);
+            else
+            {
+                lines.Add($"{d.Name}  {d.DeviceId}  installed {d.DriverVersion}  shown {Satellite.Services.DriverVersions.Shown(d)}");
+                lines.Add("hardware ids: " + string.Join(" ", d.HardwareIds));
+                async Task Run(string label, Func<Task<List<Satellite.Services.VersionOption>>> f)
+                {
+                    var t = System.Diagnostics.Stopwatch.StartNew();
+                    try
+                    {
+                        var list = await f();
+                        lines.Add($"== {label}: {list.Count} in {t.ElapsedMilliseconds} ms");
+                        foreach (var o in list)
+                            lines.Add($"   {o.Version,-18} {o.Date:yyyy-MM-dd}  installed={o.Installed}  size={o.SizeBytes:0}  {o.InfPath ?? o.Download?.DownloadUrl ?? o.Download?.CatalogId}  match={o.MatchingId}");
+                    }
+                    catch (Exception ex) { lines.Add($"== {label}: FAILED {ex.Message}"); }
+                }
+                await Run("backups", () => Task.FromResult(Satellite.Services.DriverVersions.Backups(d)));
+                await Run("this pc", () => Satellite.Services.DriverVersions.ThisPcAsync(d));
+                await Run("catalog", () => Satellite.Services.DriverVersions.CatalogAsync(d));
+                if (Satellite.Services.VendorDrivers.IsNvidia(d)) await Run("nvidia", () => Satellite.Services.DriverVersions.NvidiaAsync(d));
+            }
+        }
+        catch (Exception ex) { lines.Add("FAILED " + ex); }
+        System.IO.File.WriteAllLines(file, lines);
+        Current.Shutdown();
     }
 
     private static async Task CaptureAsync(Window window, MainViewModel vm, string? path, string? report)

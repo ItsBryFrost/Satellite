@@ -15,6 +15,8 @@ public sealed class AppSettings
     public string? Language { get; set; }
     /// <summary>How NVIDIA drivers install: "auto", "full", "driver" (driver + HD Audio) or "choose" (NVIDIA's installer).</summary>
     public string NvidiaInstall { get; set; } = "auto";
+    /// <summary>Updates the user chose to hide: one version of a driver, or every update for a device.</summary>
+    public List<IgnoredUpdate> Ignored { get; set; } = new();
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Satellite", "settings.json");
@@ -39,4 +41,21 @@ public sealed class AppSettings
         }
         catch { /* non-fatal */ }
     }
+}
+
+/// <summary>An ignore-list entry. Offer is null when every update for the device is ignored.</summary>
+public sealed class IgnoredUpdate
+{
+    public string DeviceId { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>DriverUpdate.Identity of the hidden offer, or null for "all updates".</summary>
+    public string? Offer { get; set; }
+    /// <summary>What the user saw, e.g. "621.47" or "2025-03-14".</summary>
+    public string? OfferText { get; set; }
+    public DateTime Since { get; set; } = DateTime.Now;
+    /// <summary>Set when the user switched the device to a version of their choice and keeps it there: every update is hidden.</summary>
+    public string? KeptVersion { get; set; }
+
+    public bool Matches(string deviceId, string offer) =>
+        string.Equals(DeviceId, deviceId, StringComparison.OrdinalIgnoreCase) && (Offer is null || Offer == offer);
 }

@@ -129,6 +129,88 @@ public static class VendorDrivers
         });
     }
 
+    /// <summary>
+    /// Every Game Ready driver NVIDIA still lists for this GPU, newest first (their manual driver search).
+    /// The card's name is looked up in NVIDIA's product list to get the product IDs that search needs.
+    /// </summary>
+    public static async Task<List<DriverUpdate>> NvidiaVersionsAsync(DriverDevice gpu, int max = 80)
+    {
+        var list = new List<DriverUpdate>();
+        var product = await NvidiaProductAsync(gpu);
+        if (product is null) return list;
+
+        var url = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php" +
+                  $"?func=DriverManualLookup&psid={product.Value.Psid}&pfid={product.Value.Pfid}&osID=57&languageCode=1033" +
+                  $"&isWHQL=1&dch=1&sort1=0&numberOfResults={max}";
+        using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+        if (!doc.RootElement.TryGetProperty("IDS", out var ids) || ids.ValueKind != JsonValueKind.Array) return list;
+        foreach (var item in ids.EnumerateArray())
+        {
+            if (!item.TryGetProperty("downloadInfo", out var i)) continue;
+            var version = Str(i, "Version");
+            var download = Str(i, "DownloadURL");
+            if (version is null || download is null) continue;
+            // Only NVIDIA's own download server, over HTTPS.
+            if (!Uri.TryCreate(download, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps ||
+                !u.Host.EndsWith(".nvidia.com", StringComparison.OrdinalIgnoreCase)) continue;
+            DateTime? date = DateTime.TryParseExact(Str(i, "ReleaseDateTime"), "ddd MMM dd, yyyy", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var d) ? d : null;
+            list.Add(new DriverUpdate
+            {
+                Title = $"{Uri.UnescapeDataString(Str(i, "Name") ?? "NVIDIA driver")} {version}",
+                HardwareId = gpu.HardwareIds.FirstOrDefault() ?? gpu.DeviceId,
+                Kind = UpdateKind.Nvidia,
+                Source = "NVIDIA",
+                Version = version,
+                InstalledVersion = NvidiaVersion(gpu.DriverVersion),
+                Date = date,
+                DownloadUrl = download,
+                SizeBytes = ParseSize(Str(i, "DownloadURLFileSize")),
+                InstallArgs = "-s -noreboot",
+                DetailsUrl = Str(i, "DetailsURL"),
+                Downgrade = true,
+            });
+        }
+        return list;
+    }
+
+    private static readonly Dictionary<string, (string Psid, string Pfid)?> NvidiaProducts = new();
+
+    /// <summary>NVIDIA's product IDs for this card, from its product list (looked up once per run).</summary>
+    private static async Task<(string Psid, string Pfid)?> NvidiaProductAsync(DriverDevice gpu)
+    {
+        lock (NvidiaProducts)
+            if (NvidiaProducts.TryGetValue(gpu.Name, out var known)) return known;
+        var xml = await Http.GetStringAsync("https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3");
+        static string Plain(string n) => Regex.Replace(n, @"^NVIDIA\s+", "", RegexOptions.IgnoreCase).Trim();
+        var want = Plain(gpu.Name);
+        var laptop = IsLaptop();
+        (string Psid, string Pfid)? product = null;
+        foreach (var v in System.Xml.Linq.XDocument.Parse(xml).Descendants("LookupValue"))
+        {
+            var name = Plain((string?)v.Element("Name") ?? "");
+            var psid = (string?)v.Attribute("ParentID");
+            var pfid = (string?)v.Element("Value");
+            if (psid is null || pfid is null) continue;
+            var exact = name.Equals(want, StringComparison.OrdinalIgnoreCase);
+            var asLaptop = laptop && name.Equals(want + " Laptop GPU", StringComparison.OrdinalIgnoreCase);
+            if (asLaptop || (exact && product is null)) product = (psid, pfid);
+            if (asLaptop) break;
+        }
+        lock (NvidiaProducts) NvidiaProducts[gpu.Name] = product;
+        return product;
+    }
+
+    /// <summary>"1.04 GB" / "990.85 MB" → bytes.</summary>
+    private static decimal ParseSize(string? text)
+    {
+        var m = Regex.Match(text ?? "", @"([\d.]+)\s*(GB|MB|KB)", RegexOptions.IgnoreCase);
+        if (!m.Success || !decimal.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return 0;
+        return n * m.Groups[2].Value.ToUpperInvariant() switch { "GB" => 1_073_741_824m, "MB" => 1_048_576m, _ => 1024m };
+    }
+
+    public static bool IsNvidia(DriverDevice d) => d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase) && HasVendor(d, "10DE");
+
     /// <summary>Windows driver version 32.0.16.1088 → NVIDIA version 610.88.</summary>
     public static string? NvidiaVersion(string? windowsVersion)
     {
@@ -374,8 +456,9 @@ public static class VendorDrivers
             // Trust what's actually installed now, not the installer's exit code.
             progress.Report(Tx.Of("Verifying…"));
             var now = await Task.Run(() => InstalledVersionNow(update, deviceId));
-            if (now is not null && update.Version is not null && Compare(now, update.Version) >= 0)
-                return new(true, reboot, reboot ? Tx.Of("Updated to {0} — restart needed", now) : Tx.Of("Updated to {0} ✓", now));
+            if (now is not null && update.Version is not null && (update.Downgrade ? Compare(now, update.Version) == 0 : Compare(now, update.Version) >= 0))
+                return new(true, reboot, update.Downgrade ? Tx.Of("Now on {0} ✓", now)
+                    : reboot ? Tx.Of("Updated to {0} — restart needed", now) : Tx.Of("Updated to {0} ✓", now));
             if (now is null)
                 return new(true, true, Tx.Of("Installed — restart to finish"));
             return new(false, false, Tx.Of("Still on {0}. Installer cancelled?", now));

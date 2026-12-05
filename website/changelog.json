@@ -1,5 +1,59 @@
 [
   {
+    "version": "0.3.3",
+    "date": "2026-12-04",
+    "changes": [
+      {
+        "title": {
+          "en": "Install any driver version",
+          "pt": "Instale qualquer versão de driver",
+          "es": "Instala cualquier versión de driver"
+        },
+        "text": {
+          "en": "Know an older (or newer) driver that works better? Other versions on a device, or Tools > Install another version, lists every version Satellite can find: your backups, drivers already on your PC, the Microsoft Update Catalog and NVIDIA's archive. Search for the exact number and install it. Satellite can keep the device on that version and hide newer updates. Lists are only fetched when you open them, and only the version you pick is downloaded.",
+          "pt": "Conhece um driver mais antigo (ou mais novo) que funciona melhor? Outras versões em um dispositivo, ou Ferramentas > Instalar outra versão, lista todas as versões que o Satellite encontrar: seus backups, drivers que já estão no PC, o Catálogo do Microsoft Update e o arquivo da NVIDIA. Pesquise o número exato e instale. O Satellite pode manter o dispositivo nessa versão e ocultar atualizações mais novas. As listas só são buscadas quando você abre a janela, e só a versão escolhida é baixada.",
+          "es": "¿Conoces un driver más antiguo (o más nuevo) que funciona mejor? Otras versiones en un dispositivo, o Herramientas > Instalar otra versión, muestra todas las versiones que encuentre Satellite: tus copias, drivers que ya están en tu PC, el Catálogo de Microsoft Update y el archivo de NVIDIA. Busca el número exacto e instálalo. Satellite puede mantener el dispositivo en esa versión y ocultar las actualizaciones más nuevas. Las listas solo se buscan cuando abres la ventana, y solo se descarga la versión que elijas."
+        }
+      },
+      {
+        "title": {
+          "en": "Roll back a driver",
+          "pt": "Voltar um driver",
+          "es": "Volver a un driver anterior"
+        },
+        "text": {
+          "en": "Tools > Roll back a driver lists every driver Satellite backed up before an update, with the version you have now. One click puts the old one back, with Restart now or later when needed.",
+          "pt": "Ferramentas > Voltar um driver lista cada driver que o Satellite salvou antes de uma atualização, com a versão que você tem agora. Um clique coloca o antigo de volta, com Reiniciar agora ou depois quando precisar.",
+          "es": "Herramientas > Volver a un driver anterior muestra cada driver que Satellite guardó antes de una actualización, con la versión que tienes ahora. Un clic recupera el anterior, con Reiniciar ahora o más tarde cuando haga falta."
+        }
+      },
+      {
+        "title": {
+          "en": "Ignore list",
+          "pt": "Lista de ignorados",
+          "es": "Lista de ignorados"
+        },
+        "text": {
+          "en": "The menu next to Update can Skip this version (a newer one still shows up) or Always ignore this device. Manage them in Settings > Ignored updates.",
+          "pt": "O menu ao lado de Atualizar pode Pular esta versão (uma mais nova ainda aparece) ou Sempre ignorar este dispositivo. Gerencie em Configurações > Atualizações ignoradas.",
+          "es": "El menú junto a Actualizar puede Omitir esta versión (una más nueva seguirá apareciendo) o Ignorar siempre este dispositivo. Adminístralos en Configuración > Actualizaciones ignoradas."
+        }
+      },
+      {
+        "title": {
+          "en": "Better backups",
+          "pt": "Backups melhores",
+          "es": "Copias mejores"
+        },
+        "text": {
+          "en": "Each driver backup now remembers its device and version, and devices that share a name (like several AMD GPIO Controllers) get their own backup folder.",
+          "pt": "Cada backup de driver agora lembra o dispositivo e a versão, e dispositivos com o mesmo nome (como vários AMD GPIO Controller) ganham uma pasta de backup própria.",
+          "es": "Cada copia de driver ahora recuerda su dispositivo y versión, y los dispositivos con el mismo nombre (como varios AMD GPIO Controller) tienen su propia carpeta de copia."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.2",
     "date": "2026-12-04",
     "changes": [

@@ -34,10 +34,16 @@ public sealed class DriverUpdate
     /// <summary>Microsoft Update Catalog update ID, for catalog drivers.</summary>
     public string? CatalogId { get; init; }
 
+    /// <summary>An older (or other) version the user picked: install it even though Windows ranks the current one higher,
+    /// and only call it done when exactly this version is installed.</summary>
+    public bool Downgrade { get; init; }
+
     /// <summary>The live Windows Update COM object (IUpdate) used to install.</summary>
     public object? ComUpdate { get; init; }
 
     public string DateText => Date?.ToString("yyyy-MM-dd") ?? "—";
+    /// <summary>Identifies this offer across scans, for the ignore list.</summary>
+    public string Identity => $"{Kind}|{Version ?? Title}|{DateText}";
     public string NewText => Version ?? DateText;
     public string SizeText => SizeBytes switch
     {
@@ -117,6 +123,10 @@ public sealed class DriverDevice : ObservableObject
         }
     }
     public bool IsSkipped => SkipReason is not null;
+    /// <summary>The user put this update on the ignore list.</summary>
+    public bool IsIgnored { get; set; }
+    /// <summary>Outdated or Missing: the state to go back to when the user stops ignoring it.</summary>
+    public DeviceState OfferState { get; set; } = DeviceState.Outdated;
     public string SkipText => SkipReason?.ToString() ?? "";
     public bool ShowStatus => !CanUpdate;
 

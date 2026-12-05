@@ -56,7 +56,8 @@ public static class DriverReport
         Count(b, "  replaces a generic Microsoft driver", outdated.Count(d => Reason(d) == "replaces generic Microsoft driver"));
         Count(b, "  newer version of the same driver", outdated.Count(d => Reason(d) == "newer version"));
         Count(b, "  device has a problem (other error)", outdated.Count(d => Reason(d).StartsWith("device error")));
-        Count(b, "  left alone: device turned off by the user", skipped.Count);
+        Count(b, "  left alone: device turned off by the user", skipped.Count(d => !d.IsIgnored));
+        Count(b, "  left alone: on the user's ignore list", skipped.Count(d => d.IsIgnored));
         b.AppendLine("By source:");
         foreach (var g in outdated.GroupBy(d => d.Update?.Kind == UpdateKind.Catalog ? "Microsoft Update Catalog" : d.Update?.Source ?? "?")
                      .OrderByDescending(g => g.Count()))

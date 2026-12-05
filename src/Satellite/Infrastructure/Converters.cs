@@ -31,6 +31,13 @@ public sealed class BoolVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>true -> false and back (for IsHitTestVisible and similar).</summary>
+public sealed class NotConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
+}
+
 /// <summary>Visible when count &gt; 0 (or == 0 with "zero").</summary>
 public sealed class CountVisibilityConverter : IValueConverter
 {
