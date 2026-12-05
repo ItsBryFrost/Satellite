@@ -175,7 +175,12 @@ public sealed class ToolsViewModel : ObservableObject
         if (_devices is not null) return;
         // Reuse the last scan; otherwise read the device list (no update checks, a second or two).
         var fromScan = _scan.AllDevices.Where(d => !d.DeviceId.StartsWith("DEMO", StringComparison.Ordinal)).ToList();
-        _devices = fromScan.Count > 0 ? fromScan : await Task.Run(DeviceScanner.Scan);
+        if (fromScan.Count == 0)
+        {
+            fromScan = await Task.Run(DeviceScanner.Scan);
+            foreach (var d in fromScan) d.IsIgnored = _scan.IsBlocked(d); // the lock shows what's blocked already
+        }
+        _devices = fromScan;
         _devices = _devices.Where(d => !string.IsNullOrEmpty(d.DriverVersion)).OrderBy(d => d.Name).ToList();
         FilterDevices();
     }

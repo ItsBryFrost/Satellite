@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.6",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "title": {
+          "en": "Block a device ahead of time",
+          "pt": "Bloqueie um dispositivo com antecedência",
+          "es": "Bloquea un dispositivo por adelantado"
+        },
+        "text": {
+          "en": "A new lock on each up-to-date device, and in Tools > Install another version, stops Satellite from ever updating it, even before an update shows up. Handy for a graphics card you want to keep on its current driver. Undo it with the same button or in Settings > Ignored updates.",
+          "pt": "Um novo cadeado em cada dispositivo atualizado, e em Ferramentas > Instalar outra versão, impede o Satellite de atualizá-lo, mesmo antes de aparecer uma atualização. Útil para uma placa de vídeo que você quer manter no driver atual. Desfaça com o mesmo botão ou em Configurações > Atualizações ignoradas.",
+          "es": "Un nuevo candado en cada dispositivo actualizado, y en Herramientas > Instalar otra versión, impide que Satellite lo actualice, incluso antes de que aparezca una actualización. Útil para una tarjeta gráfica que quieres mantener en su driver actual. Deshazlo con el mismo botón o en Configuración > Actualizaciones ignoradas."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.5",
     "date": "2026-12-05",
     "changes": [

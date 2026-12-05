@@ -17,7 +17,7 @@
   - **Intel** (Arc, Iris Xe and UHD graphics, plus chipset and Management Engine drivers, from the Microsoft Update Catalog. On laptops and prebuilt PCs Satellite finds the build your PC maker published for your exact model)
 - **Signature check.** NVIDIA and AMD installers must be signed by that company before they run, and the new version is verified after install.
 - **Update or Update All.** Install a single driver or all of them at once.
-- **Ignore list.** The menu next to Update hides a driver you don't want: **Skip this version** (a newer one still shows up) or **Always ignore this device**. Undo it in Settings > Ignored updates.
+- **Ignore list.** The menu next to Update hides a driver you don't want: **Skip this version** (a newer one still shows up) or **Always ignore this device**. To block a device before any update shows up (your graphics card, say), click the lock on its row in Up to date or in Tools > Install another version. Undo it in Settings > Ignored updates. This only stops Satellite; Windows Update keeps its own settings.
 - **Safety first:**
   - creates a **System Restore point** before updating
   - **backs up** the current driver (`pnputil /export-driver`) before replacing it

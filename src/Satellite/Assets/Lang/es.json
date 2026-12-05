@@ -338,5 +338,7 @@
  "Install this version": "Instalar esta versión",
  "Stay on an older version": "Quedarse en una versión más antigua",
  "After you install an older version, hide newer updates for this device. Undo it any time in Settings > Ignored updates.": "Después de instalar una versión más antigua, oculta las actualizaciones más nuevas de este dispositivo. Deshazlo cuando quieras en Configuración > Actualizaciones ignoradas.",
- "{0} identical devices": "{0} dispositivos idénticos"
+ "{0} identical devices": "{0} dispositivos idénticos",
+ "Never update this device": "No actualizar nunca este dispositivo",
+ "Satellite won't update {0}. Undo it in Settings > Ignored updates.": "Satellite no actualizará {0}. Deshazlo en Configuración > Actualizaciones ignoradas."
 }

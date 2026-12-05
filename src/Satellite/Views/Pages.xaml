@@ -175,6 +175,7 @@
                     <ColumnDefinition Width="110" />
                     <ColumnDefinition Width="30" />
                     <ColumnDefinition Width="44" />
+                    <ColumnDefinition Width="44" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="{Binding Icon}" HorizontalAlignment="Left" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -197,6 +198,11 @@
                         Visibility="{Binding CanPickVersion, Converter={StaticResource BoolVis}}"
                         ToolTip="{l:T 'Other versions…'}" AutomationProperties.Name="{l:T 'Other versions…'}"
                         Command="{Binding DataContext.OtherVersionsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}" />
+                <!-- Block: never update this device (or, when it's ignored, get updates again). -->
+                <Button Grid.Column="6" Style="{StaticResource RoundIconButton}" Content="{Binding BlockGlyph}" HorizontalAlignment="Right"
+                        ToolTip="{Binding BlockTip}" AutomationProperties.Name="{Binding BlockTip}"
+                        Command="{Binding DataContext.BlockCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                         CommandParameter="{Binding}" />
             </Grid>
         </Border>
@@ -528,6 +534,7 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
                                             <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="15" Foreground="{StaticResource BlueBrush}"
@@ -539,7 +546,11 @@
                                                 <Run Text="{Binding ClassDisplay, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding VersionText, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
-                                        <Button Grid.Column="2" Style="{StaticResource BlueButton}" Padding="14,7" FontSize="13"
+                                        <Button Grid.Column="2" Style="{StaticResource RoundIconButton}" Content="{Binding BlockGlyph}" Margin="0,0,8,0"
+                                                ToolTip="{Binding BlockTip}" AutomationProperties.Name="{Binding BlockTip}"
+                                                Command="{Binding DataContext.Scan.BlockCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Grid.Column="3" Style="{StaticResource BlueButton}" Padding="14,7" FontSize="13"
                                                 Content="{l:T 'Versions'}"
                                                 Command="{Binding DataContext.OtherVersionsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}" />

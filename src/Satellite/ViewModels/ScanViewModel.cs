@@ -28,6 +28,8 @@ public sealed class ScanViewModel : ObservableObject
             p => !_busyUpdating && p is DriverDevice { CanUpdate: true, Update: not null });
         OtherVersionsCommand = new RelayCommand(p => { if (p is DriverDevice d) Views.VersionsWindow.Open(d); },
             p => !_busyUpdating && p is DriverDevice { CanPickVersion: true });
+        BlockCommand = new RelayCommand(p => { if (p is DriverDevice d) ToggleBlock(d); },
+            p => !_busyUpdating && p is DriverDevice { State: not (DeviceState.Queued or DeviceState.Updating) });
         RestartNowCommand = new RelayCommand(_ => RestartNow(), _ => _restart is RestartStage.Ask or RestartStage.Later);
         RestartLaterCommand = new RelayCommand(_ => { _restartError = null; Restart = RestartStage.Later; }, _ => _restart == RestartStage.Ask);
         CancelRestartCommand = new RelayCommand(_ => CancelRestart(), _ => _restart == RestartStage.Counting);
@@ -141,6 +143,41 @@ public sealed class ScanViewModel : ObservableObject
         var entry = _settings.Ignored.FirstOrDefault(i => i.IsFor(d.DeviceId));
         if (entry is not null) StopIgnoring(entry);
     }
+
+    /// <summary>
+    /// Lock / unlock on a device: block every update for it ahead of time (even while it's up to date), or take it
+    /// off the ignore list. A device from Tools stands for its whole row when it's one of identical devices.
+    /// </summary>
+    public ICommand BlockCommand { get; }
+
+    public void ToggleBlock(DriverDevice device)
+    {
+        var row = Outdated.Concat(Missing).Concat(UpToDate).FirstOrDefault(r => r.Members.Contains(device)) ?? device;
+        var entry = _settings.Ignored.FirstOrDefault(i => row.Members.Any(m => i.IsFor(m.DeviceId)));
+        if (entry is not null)
+        {
+            StopIgnoring(entry);
+            foreach (var m in row.Members.Append(device)) m.IsIgnored = false; // a device that isn't in the results (Tools)
+            return;
+        }
+        if (row.CanUpdate && row.Update is not null)
+        {
+            Ignore(row, allUpdates: true);
+            return;
+        }
+
+        _settings.Ignored.Add(new IgnoredUpdate { DeviceId = row.DeviceId, Twins = TwinIds(row), Name = row.Name });
+        _settings.Save();
+        var shown = UpToDate.Contains(row);
+        foreach (var m in row.Members.Append(device))
+            if (shown) MarkIgnored(m, null); else m.IsIgnored = true;
+        if (shown) SetBanner(Tx.Of("Satellite won't update {0}. Undo it in Settings > Ignored updates.", row.Name));
+        IgnoredChanged?.Invoke();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Every update for the device is on the ignore list (blocked, or kept on a version).</summary>
+    public bool IsBlocked(DriverDevice d) => _settings.Ignored.Any(i => i.Offer is null && i.IsFor(d.DeviceId));
 
     public IgnoredUpdate? KeptEntry(DriverDevice d) =>
         _settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null && i.IsFor(d.DeviceId));
@@ -386,8 +423,8 @@ public sealed class ScanViewModel : ObservableObject
                     MarkIgnored(d, entry);
                     ignored++;
                 }
-                else if (_settings.Ignored.FirstOrDefault(i => i.KeptVersion is not null && i.IsFor(d.DeviceId)) is { } kept)
-                    MarkIgnored(d, kept); // nothing to hide, but show "Kept on …"
+                else if (_settings.Ignored.FirstOrDefault(i => i.Offer is null && i.IsFor(d.DeviceId)) is { } all)
+                    MarkIgnored(d, all); // nothing to hide yet, but show "Ignored" / "Kept on …" (blocked ahead of time)
             }
         }
         if (ignored > 0)

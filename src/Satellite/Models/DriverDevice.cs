@@ -124,7 +124,20 @@ public sealed class DriverDevice : ObservableObject
     }
     public bool IsSkipped => SkipReason is not null;
     /// <summary>The user put this update on the ignore list.</summary>
-    public bool IsIgnored { get; set; }
+    public bool IsIgnored
+    {
+        get => _isIgnored;
+        set
+        {
+            if (!SetProperty(ref _isIgnored, value)) return;
+            OnPropertyChanged(nameof(BlockGlyph));
+            OnPropertyChanged(nameof(BlockTip));
+        }
+    }
+    private bool _isIgnored;
+    /// <summary>Lock to block every update for the device; unlock to take it off the ignore list.</summary>
+    public string BlockGlyph => IsIgnored ? "" : "";
+    public string BlockTip => IsIgnored ? Loc.T("Get updates again") : Loc.T("Never update this device");
     /// <summary>Outdated or Missing: the state to go back to when the user stops ignoring it.</summary>
     public DeviceState OfferState { get; set; } = DeviceState.Outdated;
     public string SkipText => SkipReason?.ToString() ?? "";
