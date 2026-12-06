@@ -19,7 +19,7 @@ public sealed class MainViewModel : ObservableObject
         AppUpdate = new AppUpdateViewModel(fakeUpdate, justUpdated, autoInstall);
         Scan = new ScanViewModel(Settings) { DemoMode = demo };
         Hardware = new HardwareViewModel();
-        Tools = new ToolsViewModel(Settings, Scan, demo);
+        Tools = new ToolsViewModel(Settings, Scan, demo) { OpenFolder = f => OpenOfflineFolderAsync(f) };
         SettingsPage = new SettingsViewModel(Settings, AppUpdate, Scan);
         About = new AboutViewModel();
         Report = new ReportViewModel(Scan);
@@ -45,6 +45,17 @@ public sealed class MainViewModel : ObservableObject
 
     private object _current;
     public object CurrentPage { get => _current; set => SetProperty(ref _current, value); }
+
+    /// <summary>Asks the window to switch to the Scan page (after an offline driver folder is opened).</summary>
+    public event Action? ShowScanRequested;
+    public void ShowScan() => ShowScanRequested?.Invoke();
+
+    /// <summary>Opens an offline driver folder on the Scan page.</summary>
+    public async Task OpenOfflineFolderAsync(string folder)
+    {
+        ShowScan();
+        await Scan.LoadOfflineAsync(folder);
+    }
 
     // ----- language picker
     public List<LanguageOption> Languages { get; }
@@ -114,12 +125,20 @@ public sealed class ToolsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(Message));
             OnPropertyChanged(nameof(DeviceHint));
+            OnPropertyChanged(nameof(OfflineStatus));
+            RefreshFound();
+            foreach (var f in Found) f.Refresh();
             foreach (var b in Backups) b.Refresh();
             foreach (var d in DeviceMatches) d.RefreshText();
         };
         RollbackCommand = new AsyncRelayCommand(p => p is BackupRow r ? RollbackAsync(r) : Task.CompletedTask,
             p => !_busy && p is BackupRow { CanRollBack: true });
         OpenBackupCommand = new RelayCommand(p => { if (p is BackupRow r) SystemSafety.Open(r.Backup.Folder); });
+        SaveHardwareCommand = new AsyncRelayCommand(_ => SaveHardwareAsync(), _ => !OfflineBusy);
+        FindDriversCommand = new AsyncRelayCommand(_ => FindDriversAsync(), _ => !OfflineBusy);
+        InstallFolderCommand = new AsyncRelayCommand(_ => InstallFolderAsync(), _ => !OfflineBusy && !_scan.IsBusy);
+        DownloadCommand = new AsyncRelayCommand(_ => DownloadAsync(), _ => !OfflineBusy && Found.Any(f => f.IsPicked));
+        CloseFoundCommand = new RelayCommand(_ => { Found.Clear(); _hardware = null; OfflineSay(null); RefreshFound(); }, _ => !OfflineBusy);
         Cards = new()
         {
             new("", "Create Restore Point",
@@ -195,6 +214,155 @@ public sealed class ToolsViewModel : ObservableObject
                                                 || d.ClassDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)).Take(12))
                 DeviceMatches.Add(d);
         OnPropertyChanged(nameof(DeviceHint));
+    }
+
+
+    // ----- offline scan: hardware file -> drivers downloaded on a PC with internet -> install from the folder
+
+    /// <summary>Opens an offline driver folder on the Scan page (set by the main view model).</summary>
+    public Func<string, Task>? OpenFolder { get; init; }
+
+    public ICommand SaveHardwareCommand { get; }
+    public ICommand FindDriversCommand { get; }
+    public ICommand InstallFolderCommand { get; }
+    public ICommand DownloadCommand { get; }
+    public ICommand CloseFoundCommand { get; }
+
+    private bool _offlineBusy;
+    public bool OfflineBusy
+    {
+        get => _offlineBusy;
+        private set { if (SetProperty(ref _offlineBusy, value)) CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    private Tx? _offlineStatus;
+    public string OfflineStatus => _offlineStatus?.ToString() ?? "";
+    private void OfflineSay(Tx? text) { _offlineStatus = text; OnPropertyChanged(nameof(OfflineStatus)); }
+
+    private OfflineScan.HardwareFile? _hardware;
+    public ObservableCollection<FoundRow> Found { get; } = new();
+    public bool HasFound => Found.Count > 0;
+    public string FoundTitle => _hardware is null ? "" : Loc.T("Drivers for {0}", _hardware.Pc);
+    public string DownloadText
+    {
+        get
+        {
+            var picked = Found.Where(f => f.IsPicked).ToList();
+            var size = picked.Sum(f => f.Found.Update.SizeBytes);
+            var text = new Models.DriverUpdate { Title = "", HardwareId = "", SizeBytes = size }.SizeText;
+            return text.Length == 0 ? Loc.T("Download {0} to a folder", picked.Count) : Loc.T("Download {0} to a folder ({1})", picked.Count, text);
+        }
+    }
+
+    private void RefreshFound()
+    {
+        OnPropertyChanged(nameof(HasFound));
+        OnPropertyChanged(nameof(FoundTitle));
+        OnPropertyChanged(nameof(DownloadText));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task SaveHardwareAsync()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = Loc.T("Save hardware file"),
+            FileName = OfflineScan.HardwareFileName,
+            DefaultExt = ".json",
+            Filter = Loc.T("Satellite hardware file") + " (*.json)|*.json",
+        };
+        if (dialog.ShowDialog() != true) return;
+        OfflineBusy = true;
+        try
+        {
+            OfflineSay(Tx.Of("Mapping your hardware…"));
+            var file = await Task.Run(OfflineScan.ReadThisPc);
+            await Task.Run(() => OfflineScan.Save(file, dialog.FileName));
+            OfflineSay(Tx.Of("Saved {0} devices to {1}. Take it to a PC with internet and open it there with Find drivers for a file.",
+                file.Devices.Count, Tx.Raw(Path.GetFileName(dialog.FileName))));
+        }
+        catch (Exception ex) { OfflineSay(Tx.Of("Couldn't save the hardware file: {0}", ex.Message)); }
+        finally { OfflineBusy = false; }
+    }
+
+    private async Task FindDriversAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = Loc.T("Find drivers for a file"),
+            Filter = Loc.T("Satellite hardware file") + " (*.json)|*.json",
+        };
+        if (dialog.ShowDialog() != true) return;
+        await FindDriversAsync(dialog.FileName);
+    }
+
+    /// <summary>Looks up drivers for a hardware file (also --offline-find, for testing).</summary>
+    public async Task FindDriversAsync(string path)
+    {
+        OfflineBusy = true;
+        Found.Clear();
+        _hardware = null;
+        RefreshFound();
+        try
+        {
+            var file = await Task.Run(() => OfflineScan.LoadHardware(path));
+            var (found, warnings) = _demo
+                ? (new List<OfflineScan.Found>(), new List<Tx>())
+                : await OfflineScan.FindAsync(file, new Progress<Tx>(OfflineSay));
+            _hardware = file;
+            foreach (var f in found)
+            {
+                var row = new FoundRow(f);
+                row.PickedChanged += RefreshFound;
+                Found.Add(row);
+            }
+            var head = found.Count == 0
+                ? Tx.Of("No newer drivers found for {0} in the Microsoft Update Catalog or at NVIDIA.", file.Pc)
+                : Tx.Of("Found {0} driver(s) for {1}. Pick the ones you want and download them to a folder (a USB stick works).", found.Count, file.Pc);
+            var parts = new List<Tx> { head };
+            parts.AddRange(warnings);
+            OfflineSay(Tx.Raw(string.Join(" ", parts.Select(p => p.ToString()))));
+        }
+        catch (InvalidDataException ex) { OfflineSay(Tx.Raw(ex.Message)); }
+        catch (Exception ex) { OfflineSay(Tx.Of("Couldn't read the hardware file: {0}", ex.Message)); }
+        finally
+        {
+            OfflineBusy = false;
+            RefreshFound();
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        if (_hardware is null) return;
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Pick a folder for the drivers (a USB stick works)") };
+        if (dialog.ShowDialog() != true) return;
+        var picks = Found.Where(f => f.IsPicked).Select(f => f.Found).ToList();
+        OfflineBusy = true;
+        try
+        {
+            var (saved, failed) = await OfflineScan.DownloadAsync(_hardware, picks, dialog.FolderName, new Progress<Tx>(OfflineSay));
+            var text = Tx.Of("Downloaded {0} of {1} driver(s) to {2}. Copy the folder to {3}, then use Install from a folder there.",
+                saved, picks.Count, Tx.Raw(dialog.FolderName), Tx.Raw(_hardware.Pc));
+            OfflineSay(failed.Count == 0 ? text : Tx.Raw(text + " " + Loc.T("Not downloaded: {0}.",
+                string.Join("; ", failed.Select(f => f.Name + " (" + f.Reason + ")")))));
+        }
+        catch (Exception ex) { OfflineSay(Tx.Of("Couldn't download the drivers: {0}", ex.Message)); }
+        finally { OfflineBusy = false; }
+    }
+
+    private async Task InstallFolderAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Pick the folder with the drivers") };
+        if (dialog.ShowDialog() != true || OpenFolder is null) return;
+        OfflineBusy = true;
+        try
+        {
+            OfflineSay(null);
+            await OpenFolder(dialog.FolderName);
+            if (_scan.LastError is { } err) OfflineSay(err);
+        }
+        finally { OfflineBusy = false; }
     }
 
     // ----- roll back to a Satellite backup
@@ -305,6 +473,37 @@ public sealed class ToolsViewModel : ObservableObject
         var err = await Task.Run(() => SystemSafety.CreateRestorePoint("Satellite: manual checkpoint"));
         Say(err ?? Tx.Of("Restore point created. (Windows allows one every 24 hours.)"));
     }
+}
+
+/// <summary>A driver found for another PC in an offline scan, with a check box.</summary>
+public sealed class FoundRow : ObservableObject
+{
+    public FoundRow(OfflineScan.Found found) => Found = found;
+
+    public OfflineScan.Found Found { get; }
+    public event Action? PickedChanged;
+
+    private bool _picked = true;
+    public bool IsPicked
+    {
+        get => _picked;
+        set { if (SetProperty(ref _picked, value)) PickedChanged?.Invoke(); }
+    }
+
+    public string Name => Found.Devices.Count > 1 ? Found.Name + "  ×" + Found.Devices.Count : Found.Name;
+    public string Icon => Models.DeviceClasses.Icon(Found.Devices[0].Class);
+    public string Detail
+    {
+        get
+        {
+            var u = Found.Update;
+            var now = u.InstalledVersion ?? Found.Devices[0].DriverVersion;
+            var line = now is null ? Loc.T("No driver now") + "  →  " + u.NewText : now + "  →  " + u.NewText;
+            return line + "  ·  " + u.SourceText;
+        }
+    }
+
+    public void Refresh() => OnPropertyChanged(string.Empty);
 }
 
 /// <summary>One driver backup in the Tools list.</summary>

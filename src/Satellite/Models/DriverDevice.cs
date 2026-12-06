@@ -38,6 +38,9 @@ public sealed class DriverUpdate
     /// and only call it done when exactly this version is installed.</summary>
     public bool Downgrade { get; init; }
 
+    /// <summary>The driver file is already on this PC (an offline driver folder): install it instead of downloading.</summary>
+    public string? LocalFile { get; init; }
+
     /// <summary>The live Windows Update COM object (IUpdate) used to install.</summary>
     public object? ComUpdate { get; init; }
 

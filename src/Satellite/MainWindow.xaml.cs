@@ -21,6 +21,8 @@ public partial class MainWindow : Window
             MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
         };
 
+        vm.ShowScanRequested += () => NavScan.IsChecked = true;
+
         switch (startPage?.ToLowerInvariant())
         {
             case "hardware": NavHardware.IsChecked = true; break;

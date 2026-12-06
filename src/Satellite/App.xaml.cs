@@ -50,12 +50,19 @@ public partial class App : Application
             var next = e.Args.ElementAtOrDefault(customIdx + 1);
             Satellite.Services.WindowsSetup.Forced = next is not null && !next.StartsWith("--") ? next : "";
         }
+        // --offline-folder "path" : open an offline driver folder on the Scan page (after restarting as administrator).
+        var offlineFolder = e.Args.SkipWhile(a => a != ScanViewModel.OfflineArg).Skip(1).FirstOrDefault();
+        if (offlineFolder is not null) autoScan = false;
         var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang);
         var window = new MainWindow(vm, page);
         window.Activated += (_, _) => vm.AppUpdate.OnActivated();
         // Started with Windows for automatic checks: stay in the notification area until the user opens it.
         var hidden = e.Args.Contains(Background.TrayArg) && vm.Settings.RunsInBackground && !testRun;
         if (!hidden) window.Show();
+        if (offlineFolder is not null) _ = vm.OpenOfflineFolderAsync(offlineFolder);
+        // --offline-find file.json : look up drivers for a hardware file in Tools (for testing; nothing downloads).
+        var offlineFind = e.Args.SkipWhile(a => a != "--offline-find").Skip(1).FirstOrDefault();
+        if (offlineFind is not null) _ = vm.Tools.FindDriversAsync(offlineFind);
         vm.AppUpdate.Start();
         if (!testRun)
         {
@@ -151,7 +158,7 @@ public partial class App : Application
     private static async Task CaptureAsync(Window window, MainViewModel vm, string? path, string? report)
     {
         await Task.Delay(1500);
-        while (vm.Scan.State == ScanState.Scanning || vm.Hardware.Loading) await Task.Delay(500);
+        while (vm.Scan.State == ScanState.Scanning || vm.Hardware.Loading || vm.Tools.OfflineBusy) await Task.Delay(500);
         for (var i = 0; i < 40 && !vm.AppUpdate.HasChecked; i++) await Task.Delay(500); // first update check (~5 s)
         await Task.Delay(1200);
 

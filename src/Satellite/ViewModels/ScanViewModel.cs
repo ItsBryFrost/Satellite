@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
@@ -413,6 +414,70 @@ public sealed class ScanViewModel : ObservableObject
 
         if (DemoMode) InjectDemoUpdates(devices);
 
+        _offlineFolder = null;
+        _offlineSources = null;
+        ShowResults(devices);
+    }
+
+    // ----- offline scan: drivers from a folder downloaded on another PC (Tools > Offline scan).
+
+    private string? _offlineFolder;
+    private Tx? _offlineSources;
+
+    /// <summary>
+    /// Shows the drivers in an offline driver folder as updates for this PC's devices. Nothing installs until the user
+    /// clicks Update; then the usual restore point, backup and signature check apply. Returns false when the folder
+    /// can't be used (the reason is in the banner).
+    /// </summary>
+    public async Task<bool> LoadOfflineAsync(string folder)
+    {
+        var before = State;
+        State = ScanState.Scanning;
+        Status(Tx.Of("Checking the drivers in the folder…"));
+        OfflineScan.Pack pack;
+        List<(OfflineScan.PackDriver Driver, Tx Reason)> bad;
+        List<DriverDevice> devices;
+        try
+        {
+            (pack, bad) = await Task.Run(() => OfflineScan.LoadPack(folder));
+            Status(Tx.Of("Mapping your hardware…"));
+            devices = await Task.Run(DeviceScanner.Scan);
+        }
+        catch (Exception ex)
+        {
+            State = before == ScanState.Results ? ScanState.Results : ScanState.Idle;
+            Status(Tx.Raw(""));
+            LastError = ex is InvalidDataException ? Tx.Raw(ex.Message) : Tx.Of("Couldn't read the driver folder: {0}", ex.Message);
+            return false;
+        }
+
+        LastError = null;
+        SetBanner();
+        var good = pack.Drivers.Where(d => bad.All(b => b.Driver != d)).ToList();
+        var used = OfflineScan.Offer(pack, folder, good, devices);
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+        if (string.IsNullOrEmpty(name)) name = folder;
+
+        _offlineFolder = folder;
+        _offlineSources = Tx.Of("driver folder {0}", Tx.Raw(name));
+        ShowResults(devices);
+        // The scan's own banner (ignored, disabled) stays; say what came from the folder first.
+        _banner.Insert(0, used == pack.Drivers.Count
+            ? Tx.Of("Loaded {0} driver(s) from the folder. Nothing installs until you click Update.", used)
+            : Tx.Of("Loaded {0} of {1} driver(s) from the folder. The rest are for devices this PC doesn't have, or it already has them. Nothing installs until you click Update.", used, pack.Drivers.Count));
+        if (bad.Count > 0)
+            _banner.Insert(1, Tx.Of("Left out {0} file(s) that are missing or changed since they were downloaded: {1}.", bad.Count,
+                Tx.Raw(string.Join(", ", bad.Select(b => b.Driver.Name)))));
+        OnPropertyChanged(nameof(Banner));
+        return true;
+    }
+
+    /// <summary>Why the last offline folder couldn't be opened, for Tools to show.</summary>
+    public Tx? LastError { get; private set; }
+
+    /// <summary>Applies the ignore list and what the user turned off, then shows the devices as the results.</summary>
+    private void ShowResults(List<DriverDevice> devices)
+    {
         // Hide what the user put on the ignore list.
         var ignored = 0;
         if (_settings.Ignored.Count > 0)
@@ -460,8 +525,12 @@ public sealed class ScanViewModel : ObservableObject
         foreach (var d in Fold(devices.Where(d => !d.CanUpdate)).OrderBy(d => d.ClassDisplay).ThenBy(d => d.Name))
             UpToDate.Add(d);
 
-        _settings.LastScan = DateTime.Now;
-        _settings.Save();
+        // A driver folder isn't a check for updates: automatic checks still run on time.
+        if (_offlineFolder is null)
+        {
+            _settings.LastScan = DateTime.Now;
+            _settings.Save();
+        }
 
         RefreshSummary(devices.Count);
         OnPropertyChanged(nameof(LastScanText));
@@ -471,6 +540,12 @@ public sealed class ScanViewModel : ObservableObject
     }
 
     public bool HasResults => State == ScanState.Results;
+
+    /// <summary>--offline-folder "path": open an offline driver folder on start (after restarting as administrator).</summary>
+    public const string OfflineArg = "--offline-folder";
+
+    /// <summary>A path as one command-line argument. "D:\" would end in \" and swallow the quote, so it becomes "D:\.".</summary>
+    private static string QuoteArg(string path) => "\"" + (path.EndsWith('\\') ? path + "." : path) + "\"";
 
     /// <summary>The full driver report for the last scan (English, for troubleshooting).</summary>
     public string DriverReportText() =>
@@ -531,6 +606,7 @@ public sealed class ScanViewModel : ObservableObject
         var list = new List<Tx> { Tx.Raw("Windows Update") };
         if (_settings.CheckCatalog) list.Add(Tx.Of("Update Catalog"));
         if (_settings.CheckVendorDrivers) { list.Add(Tx.Raw("NVIDIA")); list.Add(Tx.Raw("AMD")); }
+        if (_offlineSources is not null) list = new() { _offlineSources };
         var sources = Tx.Raw(string.Join(", ", list.Select(x => x.ToString())));
         _summary = Missing.Count > 0
             ? Tx.Of("Scanned {0} devices  ·  {1} up to date  ·  {2} without a driver  ·  Sources: {3}", total, UpToDateCount, MissingCount, sources)
@@ -581,10 +657,13 @@ public sealed class ScanViewModel : ObservableObject
 
         if (!SystemSafety.IsAdmin)
         {
-            var answer = MessageBox.Show(
-                Loc.T("Installing drivers needs administrator rights.\n\nRestart Satellite as administrator and scan again?"),
+            var answer = MessageBox.Show(_offlineFolder is not null
+                ? Loc.T("Installing drivers needs administrator rights.\n\nRestart Satellite as administrator and open the driver folder again?")
+                : Loc.T("Installing drivers needs administrator rights.\n\nRestart Satellite as administrator and scan again?"),
                 "Satellite", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (answer == MessageBoxResult.Yes) SystemSafety.RestartAsAdmin("--scan");
+            // From an offline driver folder: open the same folder again as administrator.
+            if (answer == MessageBoxResult.Yes)
+                SystemSafety.RestartAsAdmin(_offlineFolder is null ? "--scan" : OfflineArg + " " + QuoteArg(_offlineFolder));
             return;
         }
 

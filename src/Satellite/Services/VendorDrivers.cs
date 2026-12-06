@@ -75,7 +75,22 @@ public static class VendorDrivers
 
     // ================================================================== NVIDIA
 
-    private static async Task CheckNvidiaAsync(DriverDevice gpu)
+    /// <summary>
+    /// NVIDIA's latest driver for GPUs in another PC's hardware file (offline scan): its Windows build and laptop or desktop.
+    /// AMD isn't looked up here: its checks read what's installed on this PC.
+    /// </summary>
+    public static async Task<List<Tx>> CheckNvidiaForAsync(List<DriverDevice> devices, int windowsBuild, bool laptop)
+    {
+        var warnings = new List<Tx>();
+        foreach (var gpu in devices.Where(IsNvidia))
+        {
+            try { await CheckNvidiaAsync(gpu, windowsBuild, laptop); }
+            catch (Exception ex) { warnings.Add(Tx.Of("Couldn't check {0}: {1}", gpu.Name, ex.Message)); }
+        }
+        return warnings;
+    }
+
+    private static async Task CheckNvidiaAsync(DriverDevice gpu, int? windowsBuild = null, bool? laptop = null)
     {
         var devId = Regex.Match(string.Join(" ", gpu.HardwareIds), @"DEV_([0-9A-F]{4})", RegexOptions.IgnoreCase).Groups[1].Value;
         if (devId.Length == 0) return;
@@ -84,10 +99,10 @@ public static class VendorDrivers
         {
             ["dIDa"] = new[] { devId.ToUpperInvariant() + "_10DE" },
             ["osC"] = "10.0",
-            ["osB"] = Environment.OSVersion.Version.Build.ToString(),
+            ["osB"] = (windowsBuild ?? Environment.OSVersion.Version.Build).ToString(),
             ["is6"] = "1",
             ["lg"] = "1033",
-            ["iLp"] = IsLaptop() ? "1" : "0",
+            ["iLp"] = (laptop ?? IsLaptop()) ? "1" : "0",
             ["prvMd"] = "0",
             ["gcV"] = "",
             ["gIsB"] = "0",
@@ -222,7 +237,7 @@ public static class VendorDrivers
         return $"{int.Parse(digits[..3])}.{digits[3..]}";
     }
 
-    private static bool IsLaptop()
+    public static bool IsLaptop()
     {
         try
         {
@@ -407,46 +422,23 @@ public static class VendorDrivers
         var args = interactive ? ""
             : nvidia && nvidiaMode == "driver" ? "-s -noreboot Display.Driver HDAudio.Driver"
             : update.InstallArgs ?? "";
-        if (update.DownloadUrl is null) return new(false, false, Tx.Of("No download link."));
-
-        Directory.CreateDirectory(DownloadFolder);
-        var fileName = Path.GetFileName(new Uri(update.DownloadUrl).LocalPath);
-        var path = Path.Combine(DownloadFolder, fileName);
+        // From an offline driver folder the installer is already here; otherwise download it.
+        var local = update.LocalFile is not null;
+        if (!local && update.DownloadUrl is null) return new(false, false, Tx.Of("No download link."));
+        var path = update.LocalFile ?? Path.Combine(DownloadFolder, FileName(update));
 
         try
         {
-            using (var req = new HttpRequestMessage(HttpMethod.Get, update.DownloadUrl))
-            {
-                if (update.Referer is not null) req.Headers.Referrer = new Uri(update.Referer);
-                using var dl = new HttpClient { Timeout = TimeSpan.FromHours(2) };
-                dl.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
-                using var resp = await dl.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
-                resp.EnsureSuccessStatusCode();
-                var total = resp.Content.Headers.ContentLength ?? 0;
+            if (!local) await DownloadAsync(update, path, progress);
 
-                await using var src = await resp.Content.ReadAsStreamAsync();
-                await using var dst = File.Create(path);
-                var buffer = new byte[1 << 20];
-                long done = 0;
-                int read, lastPct = -1;
-                while ((read = await src.ReadAsync(buffer)) > 0)
-                {
-                    await dst.WriteAsync(buffer.AsMemory(0, read));
-                    done += read;
-                    var pct = total > 0 ? (int)(done * 100 / total) : -1;
-                    if (pct != lastPct) { lastPct = pct; progress.Report(pct >= 0 ? Tx.Of("Downloading {0}%", pct) : Tx.Of("Downloading…")); }
-                }
-            }
-
-            var signer = update.Kind == UpdateKind.Nvidia ? "NVIDIA Corporation" : "Advanced Micro Devices";
-            if (!await Task.Run(() => SignedBy(path, signer)))
+            if (!await Task.Run(() => IsSignedInstaller(update, path)))
                 return new(false, false, Tx.Of("Download isn't signed by the vendor. Not installed."));
 
             progress.Report(interactive ? Tx.Of("Follow the installer…") : Tx.Of("Installing…"));
             using var p = Process.Start(new ProcessStartInfo(path, args)
             {
                 UseShellExecute = true,
-                WorkingDirectory = DownloadFolder,
+                WorkingDirectory = Path.GetDirectoryName(path)!,
             })!;
             await p.WaitForExitAsync();
             var reboot = p.ExitCode == 3010;
@@ -469,7 +461,40 @@ public static class VendorDrivers
         }
         finally
         {
-            try { if (File.Exists(path)) File.Delete(path); } catch { /* installer may still hold it */ }
+            try { if (!local && File.Exists(path)) File.Delete(path); } catch { /* installer may still hold it */ }
+        }
+    }
+
+    /// <summary>The installer's own file name, from its download link.</summary>
+    public static string FileName(DriverUpdate update) => Path.GetFileName(new Uri(update.DownloadUrl!).LocalPath);
+
+    /// <summary>NVIDIA's and AMD's installers must be signed by that company.</summary>
+    public static bool IsSignedInstaller(DriverUpdate update, string path) =>
+        SignedBy(path, update.Kind == UpdateKind.Nvidia ? "NVIDIA Corporation" : "Advanced Micro Devices");
+
+    /// <summary>Downloads the vendor installer to <paramref name="path"/>, reporting progress.</summary>
+    public static async Task DownloadAsync(DriverUpdate update, string path, IProgress<Tx> progress)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var req = new HttpRequestMessage(HttpMethod.Get, update.DownloadUrl);
+        if (update.Referer is not null) req.Headers.Referrer = new Uri(update.Referer);
+        using var dl = new HttpClient { Timeout = TimeSpan.FromHours(2) };
+        dl.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        using var resp = await dl.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+        resp.EnsureSuccessStatusCode();
+        var total = resp.Content.Headers.ContentLength ?? 0;
+
+        await using var src = await resp.Content.ReadAsStreamAsync();
+        await using var dst = File.Create(path);
+        var buffer = new byte[1 << 20];
+        long done = 0;
+        int read, lastPct = -1;
+        while ((read = await src.ReadAsync(buffer)) > 0)
+        {
+            await dst.WriteAsync(buffer.AsMemory(0, read));
+            done += read;
+            var pct = total > 0 ? (int)(done * 100 / total) : -1;
+            if (pct != lastPct) { lastPct = pct; progress.Report(pct >= 0 ? Tx.Of("Downloading {0}%", pct) : Tx.Of("Downloading…")); }
         }
     }
 

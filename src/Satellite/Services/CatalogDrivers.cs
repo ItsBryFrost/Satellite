@@ -47,10 +47,11 @@ public static class CatalogDrivers
     // ------------------------------------------------------------------ check
 
     /// <summary>Looks up every device that has no offer yet. Returns warnings for lookups that failed.</summary>
-    public static async Task<List<Tx>> CheckAsync(List<DriverDevice> devices, IProgress<Tx>? progress = null)
+    /// <param name="windowsBuild">The Windows build the drivers are for: this PC's, or another PC's in an offline scan.</param>
+    public static async Task<List<Tx>> CheckAsync(List<DriverDevice> devices, IProgress<Tx>? progress = null, int? windowsBuild = null)
     {
         var warnings = new ConcurrentBag<Tx>();
-        var build = Environment.OSVersion.Version.Build;
+        var build = windowsBuild ?? Environment.OSVersion.Version.Build;
 
         var targets = devices
             .Where(d => d.Update is null && d.HardwareIds.Count > 0)
@@ -339,34 +340,19 @@ public static class CatalogDrivers
     {
         var id = update.CatalogId ?? throw new InvalidOperationException("No catalog update ID.");
         var work = Path.Combine(VendorDrivers.DownloadFolder, "catalog-" + id);
-        var cab = work + ".cab";
+        // From an offline driver folder the .cab is already here; otherwise download it.
+        var local = update.LocalFile is not null;
+        var cab = update.LocalFile ?? work + ".cab";
         try
         {
-            progress.Report(Tx.Of("Finding download…"));
-            var url = await DownloadUrlAsync(id);
-            if (url is null) return new(false, false, Tx.Of("The catalog has no download for this driver."));
-
-            Directory.CreateDirectory(VendorDrivers.DownloadFolder);
-            using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
+            if (!local)
             {
-                resp.EnsureSuccessStatusCode();
-                var total = resp.Content.Headers.ContentLength ?? 0;
-                await using var src = await resp.Content.ReadAsStreamAsync();
-                await using var dst = File.Create(cab);
-                var buf = new byte[1 << 16];
-                long got = 0;
-                int n, last = -1;
-                while ((n = await src.ReadAsync(buf)) > 0)
-                {
-                    await dst.WriteAsync(buf.AsMemory(0, n));
-                    got += n;
-                    var pct = total > 0 ? (int)(got * 100 / total) : -1;
-                    if (pct != last && pct >= 0) { last = pct; progress.Report(Tx.Of("Downloading {0}%", pct)); }
-                }
+                var error = await DownloadAsync(update, cab, progress);
+                if (error is not null) return new(false, false, error);
             }
 
             progress.Report(Tx.Of("Checking signature…"));
-            if (!await Task.Run(() => VendorDrivers.SignedBy(cab, "Microsoft Windows Hardware Compatibility Publisher", "Microsoft Corporation", "Microsoft Windows")))
+            if (!await Task.Run(() => IsSignedCab(cab)))
                 return new(false, false, Tx.Of("Download isn't signed by Microsoft. Skipped."));
 
             progress.Report(Tx.Of("Installing…"));
@@ -415,9 +401,40 @@ public static class CatalogDrivers
         }
         finally
         {
-            try { File.Delete(cab); } catch { }
+            try { if (!local) File.Delete(cab); } catch { }
             try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch { }
         }
+    }
+
+    /// <summary>The catalog's .cab files are signed by Microsoft's hardware publisher.</summary>
+    public static bool IsSignedCab(string cab) =>
+        VendorDrivers.SignedBy(cab, "Microsoft Windows Hardware Compatibility Publisher", "Microsoft Corporation", "Microsoft Windows");
+
+    /// <summary>Downloads a catalog driver's .cab to <paramref name="path"/>. Returns an error, or null when it worked.</summary>
+    public static async Task<Tx?> DownloadAsync(DriverUpdate update, string path, IProgress<Tx> progress)
+    {
+        var id = update.CatalogId ?? throw new InvalidOperationException("No catalog update ID.");
+        progress.Report(Tx.Of("Finding download…"));
+        var url = await DownloadUrlAsync(id);
+        if (url is null) return Tx.Of("The catalog has no download for this driver.");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        resp.EnsureSuccessStatusCode();
+        var total = resp.Content.Headers.ContentLength ?? 0;
+        await using var src = await resp.Content.ReadAsStreamAsync();
+        await using var dst = File.Create(path);
+        var buf = new byte[1 << 16];
+        long got = 0;
+        int n, last = -1;
+        while ((n = await src.ReadAsync(buf)) > 0)
+        {
+            await dst.WriteAsync(buf.AsMemory(0, n));
+            got += n;
+            var pct = total > 0 ? (int)(got * 100 / total) : -1;
+            if (pct != last && pct >= 0) { last = pct; progress.Report(Tx.Of("Downloading {0}%", pct)); }
+        }
+        return null;
     }
 
     private static async Task<string?> DownloadUrlAsync(string updateId)

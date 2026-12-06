@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.8",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "title": {
+          "en": "Offline scan",
+          "pt": "Verificação offline",
+          "es": "Escaneo sin conexión"
+        },
+        "text": {
+          "en": "Update a PC without internet from Tools > Offline scan. Save a hardware file on that PC, open it on a PC with internet to download its drivers to a folder (a USB stick works), then install from that folder back on the first PC. Drivers install the usual way, with a restore point, backup and signature check.",
+          "pt": "Atualize um PC sem internet em Ferramentas > Verificação offline. Salve um arquivo de hardware nesse PC, abra-o num PC com internet para baixar os drivers para uma pasta (um pendrive serve) e instale a partir dessa pasta de volta no primeiro PC. Os drivers são instalados como sempre, com ponto de restauração, backup e verificação de assinatura.",
+          "es": "Actualiza un PC sin internet desde Herramientas > Escaneo sin conexión. Guarda un archivo de hardware en ese PC, ábrelo en un PC con internet para descargar sus drivers en una carpeta (sirve una memoria USB) e instala desde esa carpeta de vuelta en el primer PC. Los drivers se instalan como siempre, con punto de restauración, copia de seguridad y comprobación de firma."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.7",
     "date": "2026-12-05",
     "changes": [

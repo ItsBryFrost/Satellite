@@ -19,6 +19,7 @@
 - **Update or Update All.** Install a single driver or all of them at once.
 - **Ignore list.** The menu next to Update hides a driver you don't want: **Skip this version** (a newer one still shows up) or **Always ignore this device**. To block a device before any update shows up (your graphics card, say), click the lock on its row in Up to date or in Tools > Install another version. Undo it in Settings > Ignored updates. This only stops Satellite; Windows Update keeps its own settings.
 - **Automatic checks.** In Settings, pick **Every day** or **Every week**. Satellite then starts with Windows in the notification area, scans on schedule and shows a notification when it finds updates. It never installs anything by itself. **Keep Satellite in the notification area** keeps it running when you close the window, without automatic checks.
+- **Offline scan.** For a PC without internet, in Tools > Offline scan: **1.** on that PC, save a hardware file. **2.** On a PC with internet, open the file; Satellite finds drivers for that hardware (Microsoft Update Catalog and NVIDIA) and downloads the ones you pick to a folder, such as a USB stick. **3.** Back on the first PC, pick that folder. Its drivers show up on the Scan page and install the usual way, with a restore point, backup and signature check. A file that changed since it was downloaded is left out.
 - **Safety first:**
   - creates a **System Restore point** before updating
   - **backs up** the current driver (`pnputil /export-driver`) before replacing it
@@ -72,6 +73,8 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | `--tall` | Make the window very tall before `--screenshot`, to capture long lists |
 | `--fake-update 9.9.9` | Show the new-version card for a pretend release (nothing installs) |
 | `--versions "device name" file.txt` | Write every version each source finds for that device, then exit |
+| `--offline-folder "path"` | Open an offline driver folder on the Scan page |
+| `--offline-find file.json` | Look up drivers for a hardware file in Tools (nothing downloads) |
 
 ## How it works
 
@@ -89,6 +92,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | Intel | Microsoft Update Catalog. Intel's download site refuses automated clients, so Satellite doesn't scrape it. Intel GPUs are searched by device and subsystem ID, so PC-maker builds (Dell, Lenovo…) only go to that maker's PCs |
 | Identical devices | Devices with the same name and driver share one row (×N). A row with an update only groups the same hardware ID, so one install covers every device in it; the driver report still lists each device |
 | Automatic checks | A per-user start-up entry (`HKCU\...\Run`, no admin, no scheduled task) starts Satellite with `--tray`. Every 15 minutes it checks whether a scan is due, runs it only while the window is closed or minimized, and announces each new set of updates once. Turning checks off removes the entry |
+| Offline scan | The hardware file lists each device's hardware IDs, driver and the Windows build. Drivers for it come from the Update Catalog (with that build) and NVIDIA (Windows Update and AMD only check the PC they run on). The driver folder holds `satellite-drivers.json` with each file's SHA-256 and the devices it's for; files are signature-checked when downloaded and again before install |
 | Install | Windows Update Agent download + install; catalog `.cab` files are signature-checked and installed with `pnputil /add-driver /install`; vendor installers are downloaded, signature-checked, then run |
 
 ## Roadmap
@@ -106,7 +110,8 @@ Done:
 - [x] Intel graphics and chipset, through the Microsoft Update Catalog (0.3.4)
 - [x] Group identical devices into one row (32 "AMD Processor" rows become one)
 - [x] Block a device ahead of time (0.3.6)
-- [x] Automatic checks and notification-area icon
+- [x] Automatic checks and notification-area icon (0.3.7)
+- [x] Offline scan
 
 Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2:
 
@@ -118,10 +123,6 @@ Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2
 - [x] Detect customized Windows and switch to careful mode, with a notice
 - [x] Never turn Windows services or policies back on
 - [x] Ask "Restart now or later" when a driver needs a restart
-
-Later:
-
-- [ ] Offline scan
 
 ## License
 
