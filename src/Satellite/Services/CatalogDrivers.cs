@@ -73,7 +73,12 @@ public static class CatalogDrivers
         {
             await gate.WaitAsync();
             try { results[term] = await SearchAsync(term); }
-            catch { Interlocked.Increment(ref failures); results[term] = new(); }
+            catch (Exception ex)
+            {
+                // Offline, every search fails the same way: the first one says it.
+                if (Interlocked.Increment(ref failures) == 1) ErrorLog.Write("Couldn't search the Microsoft Update Catalog", ex);
+                results[term] = new();
+            }
             finally
             {
                 gate.Release();
@@ -397,6 +402,7 @@ public static class CatalogDrivers
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Update Catalog install: " + update.Title, ex);
             return new(false, false, Tx.Raw(ex.Message));
         }
         finally

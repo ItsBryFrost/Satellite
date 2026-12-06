@@ -113,12 +113,12 @@ public static class AppUpdater
             }
 
             if (new FileInfo(temp).Length != release.Size)
-                return Tx.Of("The download was incomplete. Try again.");
+                return Fail(Tx.Of("The download was incomplete. Try again."));
             if (release.Sha256 is not null)
             {
                 await using var f = File.OpenRead(temp);
                 var hash = Convert.ToHexString(await SHA256.HashDataAsync(f)).ToLowerInvariant();
-                if (hash != release.Sha256) return Tx.Of("The download didn't match GitHub's checksum. Update skipped.");
+                if (hash != release.Sha256) return Fail(Tx.Of("The download didn't match GitHub's checksum. Update skipped."));
             }
 
             // Windows lets a running exe be renamed, so swap the files, then start the new copy.
@@ -133,6 +133,7 @@ public static class AppUpdater
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Satellite's own update failed", ex);
             return Tx.Of("Update failed: {0}", ex.Message);
         }
         finally
@@ -140,6 +141,16 @@ public static class AppUpdater
             try { if (File.Exists(temp)) File.Delete(temp); } catch { }
         }
     }
+
+    private static Tx Fail(Tx why)
+    {
+        ErrorLog.Write("Satellite's own update failed", why);
+        return why;
+    }
+
+    /// <summary>What's new in <paramref name="release"/>, and in every version skipped since this one.</summary>
+    public static Task<List<ReleaseNote>> NotesAsync(AppRelease release, string? since = null) =>
+        ReleaseNotes.ForUpdateAsync(Http, since ?? CurrentVersion, release.Version, release.Notes);
 
     /// <summary>Removes the previous version left behind by an update (it may still be closing).</summary>
     public static void CleanUpOldVersion()

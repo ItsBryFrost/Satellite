@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.3.11",
+    "date": "2026-12-06",
+    "changes": [
+      {
+        "title": {
+          "en": "What's new before you update",
+          "pt": "Novidades antes de atualizar",
+          "es": "Novedades antes de actualizar"
+        },
+        "text": {
+          "en": "The card for a new Satellite version now has a What's new link. It lists the changes in every version since yours, in your language. You'll see it from the next update on.",
+          "pt": "O cartão de uma nova versão do Satellite agora tem o link Novidades. Ele lista as mudanças de todas as versões desde a sua, no seu idioma. Você o verá a partir da próxima atualização.",
+          "es": "La tarjeta de una nueva versión de Satellite ahora tiene el enlace Novedades. Muestra los cambios de todas las versiones desde la tuya, en tu idioma. Lo verás a partir de la próxima actualización."
+        }
+      },
+      {
+        "title": {
+          "en": "Remembers its window",
+          "pt": "Lembra da janela",
+          "es": "Recuerda su ventana"
+        },
+        "text": {
+          "en": "Satellite opens where you left it, at the same size, also on monitors with different scaling. Without a saved position, it now opens properly centered on every monitor.",
+          "pt": "O Satellite abre onde você o deixou, no mesmo tamanho, também em monitores com escalas diferentes. Sem uma posição salva, ele agora abre bem centralizado em qualquer monitor.",
+          "es": "Satellite se abre donde lo dejaste, con el mismo tamaño, también en monitores con distinta escala. Sin una posición guardada, ahora se abre bien centrado en cualquier monitor."
+        }
+      },
+      {
+        "title": {
+          "en": "Error log",
+          "pt": "Registro de erros",
+          "es": "Registro de errores"
+        },
+        "text": {
+          "en": "When something fails, the details are saved in a text file on your PC. Open or clear it in Settings > Troubleshooting. Nothing is sent.",
+          "pt": "Quando algo falha, os detalhes são salvos num arquivo de texto no seu PC. Abra ou limpe em Configurações > Solução de problemas. Nada é enviado.",
+          "es": "Cuando algo falla, los detalles se guardan en un archivo de texto en tu PC. Ábrelo o bórralo en Configuración > Solución de problemas. No se envía nada."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.10",
     "date": "2026-12-06",
     "changes": [

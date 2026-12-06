@@ -403,5 +403,13 @@
  "Match Windows follows your light or dark app mode in Windows settings.": "Igual que Windows sigue el modo de aplicación claro u oscuro de la configuración de Windows.",
  "Match Windows": "Igual que Windows",
  "Light": "Claro",
- "Dark": "Oscuro"
+ "Dark": "Oscuro",
+ "The details are in the error log: Settings > Troubleshooting.": "Los detalles están en el registro de errores: Configuración > Solución de problemas.",
+ "Couldn't clear the log. Close it in other programs and try again.": "No se pudo borrar el registro. Ciérralo en otros programas e inténtalo de nuevo.",
+ "Last entry: {0}. The log stays on this PC; attach it when you report a problem.": "Última entrada: {0}. El registro se queda en este PC; adjúntalo cuando reportes un problema.",
+ "No errors so far. If something goes wrong, the details are saved here, on this PC only.": "Ningún error hasta ahora. Si algo falla, los detalles se guardan aquí, solo en este PC.",
+ "Error log": "Registro de errores",
+ "Open error log": "Abrir registro",
+ "Clear": "Borrar",
+ "What's new": "Novedades"
 }

@@ -370,6 +370,7 @@ public sealed class ScanViewModel : ObservableObject
         catch (Exception ex)
         {
             State = ScanState.Idle;
+            ErrorLog.Write("Scan failed", ex);
             Status(Tx.Of("Scan failed: {0}", ex.Message));
             return;
         }
@@ -389,6 +390,7 @@ public sealed class ScanViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                ErrorLog.Write("Couldn't search Windows Update", ex);
                 AddBanner(new[] { TxException.Of(ex), Tx.Of("Showing your installed drivers only.") });
             }
         }
@@ -408,6 +410,7 @@ public sealed class ScanViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                ErrorLog.Write("Couldn't search the Microsoft Update Catalog", ex);
                 AddBanner(new[] { Tx.Of("Couldn't search the Microsoft Update Catalog: {0}", ex.Message) });
             }
         }
@@ -447,6 +450,7 @@ public sealed class ScanViewModel : ObservableObject
         {
             State = before == ScanState.Results ? ScanState.Results : ScanState.Idle;
             Status(Tx.Raw(""));
+            if (ex is not InvalidDataException) ErrorLog.Write("Couldn't read the driver folder", ex);
             LastError = ex is InvalidDataException ? Tx.Raw(ex.Message) : Tx.Of("Couldn't read the driver folder: {0}", ex.Message);
             return false;
         }
@@ -719,6 +723,7 @@ public sealed class ScanViewModel : ObservableObject
                     keptTuning.Add(d.Name);
                 d.Message = result.Message;
                 d.State = result.Success ? DeviceState.Updated : DeviceState.Failed;
+                if (!result.Success) ErrorLog.Write($"Driver not updated: {d.Name}, {update.Title} ({update.Source})", result.Message);
                 reboot |= result.RebootRequired;
                 // Some installers exit with 0 but the device still waits for a restart (Device Manager code 14).
                 if (result.Success && !result.RebootRequired && await Task.Run(() => SystemSafety.DeviceNeedsRestart(d.DeviceId)))

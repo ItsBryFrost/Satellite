@@ -46,6 +46,7 @@ public static class VendorDrivers
             }
             catch (Exception ex)
             {
+                ErrorLog.Write("Couldn't check " + gpu.Name, ex);
                 warnings.Add(Tx.Of("Couldn't check {0}: {1}", gpu.Name, ex.Message));
             }
         }
@@ -57,6 +58,7 @@ public static class VendorDrivers
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Couldn't check AMD chipset drivers", ex);
             warnings.Add(Tx.Of("Couldn't check AMD chipset drivers: {0}", ex.Message));
         }
 
@@ -85,7 +87,11 @@ public static class VendorDrivers
         foreach (var gpu in devices.Where(IsNvidia))
         {
             try { await CheckNvidiaAsync(gpu, windowsBuild, laptop); }
-            catch (Exception ex) { warnings.Add(Tx.Of("Couldn't check {0}: {1}", gpu.Name, ex.Message)); }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Couldn't check " + gpu.Name, ex);
+                warnings.Add(Tx.Of("Couldn't check {0}: {1}", gpu.Name, ex.Message));
+            }
         }
         return warnings;
     }
@@ -457,6 +463,7 @@ public static class VendorDrivers
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("NVIDIA/AMD install: " + update.Title, ex);
             return new(false, false, Tx.Raw(ex.Message));
         }
         finally

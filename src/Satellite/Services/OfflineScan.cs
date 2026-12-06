@@ -236,6 +236,7 @@ public static class OfflineScan
             catch (Exception ex)
             {
                 TryDelete(path);
+                ErrorLog.Write("Offline download: " + f.Name, ex);
                 failed.Add((f.Name, Tx.Raw(ex.Message)));
             }
         }

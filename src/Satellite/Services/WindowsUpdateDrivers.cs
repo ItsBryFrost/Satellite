@@ -125,10 +125,12 @@ public static class WindowsUpdateDrivers
         }
         catch (COMException ex)
         {
+            ErrorLog.Write("Windows Update install: " + update.Title, ex);
             return new(false, false, Describe(ex.HResult));
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Windows Update install: " + update.Title, ex);
             return new(false, false, Tx.Raw(ex.Message));
         }
     }

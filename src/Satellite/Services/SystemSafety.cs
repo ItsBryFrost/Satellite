@@ -113,12 +113,14 @@ public static class SystemSafety
             inParams["EventType"] = 100;         // BEGIN_SYSTEM_CHANGE
             using var result = cls.InvokeMethod("CreateRestorePoint", inParams, null);
             var code = Convert.ToUInt32(result["ReturnValue"]);
+            if (code is not (0 or 1058)) ErrorLog.Write("Couldn't create a restore point", "Windows answered with code " + code);
             return code == 0 ? null : code == 1058
                 ? Tx.Of("System Restore is turned off on this PC.")
                 : Tx.Of("Couldn't create a restore point (code {0}).", code);
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Couldn't create a restore point", ex);
             return Tx.Of("Couldn't create a restore point: {0}", ex.Message);
         }
     }
@@ -145,9 +147,13 @@ public static class SystemSafety
             RedirectStandardOutput = true,
         };
         using var p = Process.Start(psi)!;
-        p.StandardOutput.ReadToEnd();
+        var output = p.StandardOutput.ReadToEnd();
         p.WaitForExit(60_000);
-        if (p.ExitCode != 0) return null;
+        if (p.ExitCode != 0)
+        {
+            ErrorLog.Write($"Couldn't back up the driver of {device.Name} ({infName})", $"pnputil code {p.ExitCode}: {output}");
+            return null;
+        }
         // Remember which device and version this is, so Tools can roll back to it.
         DriverRollback.WriteInfo(dir, new BackupInfo
         {

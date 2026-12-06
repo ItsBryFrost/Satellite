@@ -42,7 +42,7 @@ public sealed class AppSettings
     public void Save()
     {
         try { SafeJson.Save(FilePath, this); }
-        catch { /* non-fatal: the last saved settings are still there */ }
+        catch (Exception ex) { ErrorLog.Write("Couldn't save settings", ex); } // non-fatal: the last saved settings are still there
     }
 }
 

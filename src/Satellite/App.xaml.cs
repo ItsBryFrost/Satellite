@@ -16,6 +16,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => ErrorLog.Write("Satellite crashed", args.ExceptionObject?.ToString() ?? "");
+        TaskScheduler.UnobservedTaskException += (_, args) => ErrorLog.Write("Background error", args.Exception);
+
         // One Satellite at a time: opening it again brings up the one already running (often in the notification area).
         // Test runs don't take part; a restart (update, run as admin) waits for the old copy to exit.
         var testRun = e.Args.Any(a => a is "--screenshot" or "--report" or "--versions");
@@ -28,7 +31,8 @@ public partial class App : Application
 
         DispatcherUnhandledException += (_, args) =>
         {
-            MessageBox.Show(args.Exception.Message, "Satellite", MessageBoxButton.OK, MessageBoxImage.Error);
+            ErrorLog.Write("Unexpected error", args.Exception);
+            MessageBox.Show(args.Exception.Message + "\n\n" + Loc.T("The details are in the error log: Settings > Troubleshooting."), "Satellite", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
 
@@ -57,6 +61,7 @@ public partial class App : Application
         var theme = e.Args.SkipWhile(a => a != "--theme").Skip(1).FirstOrDefault();
         var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang, theme);
         var window = new MainWindow(vm, page);
+        if (!testRun) WindowPlace.Remember(window);
         window.Activated += (_, _) => vm.AppUpdate.OnActivated();
         // Started with Windows for automatic checks: stay in the notification area until the user opens it.
         var hidden = e.Args.Contains(Background.TrayArg) && vm.Settings.RunsInBackground && !testRun;

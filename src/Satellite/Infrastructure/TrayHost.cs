@@ -131,7 +131,7 @@ public sealed class TrayHost : IDisposable
 
         _checking = true;
         try { await _vm.Scan.ScanAsync(); }
-        catch { return; }
+        catch (Exception ex) { ErrorLog.Write("Automatic check failed", ex); return; }
         finally { _checking = false; }
 
         var offered = _vm.Scan.Outdated.Where(d => d.CanUpdate && d.Update is not null).ToList();

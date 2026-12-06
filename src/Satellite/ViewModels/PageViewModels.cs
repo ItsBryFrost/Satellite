@@ -283,7 +283,7 @@ public sealed class ToolsViewModel : ObservableObject
             OfflineSay(Tx.Of("Saved {0} devices to {1}. Take it to a PC with internet and open it there with Find drivers for a file.",
                 file.Devices.Count, Tx.Raw(Path.GetFileName(dialog.FileName))));
         }
-        catch (Exception ex) { OfflineSay(Tx.Of("Couldn't save the hardware file: {0}", ex.Message)); }
+        catch (Exception ex) { ErrorLog.Write("Couldn't save the hardware file", ex); OfflineSay(Tx.Of("Couldn't save the hardware file: {0}", ex.Message)); }
         finally { OfflineBusy = false; }
     }
 
@@ -326,7 +326,7 @@ public sealed class ToolsViewModel : ObservableObject
             OfflineSay(Tx.Raw(string.Join(" ", parts.Select(p => p.ToString()))));
         }
         catch (InvalidDataException ex) { OfflineSay(Tx.Raw(ex.Message)); }
-        catch (Exception ex) { OfflineSay(Tx.Of("Couldn't read the hardware file: {0}", ex.Message)); }
+        catch (Exception ex) { ErrorLog.Write("Couldn't read the hardware file", ex); OfflineSay(Tx.Of("Couldn't read the hardware file: {0}", ex.Message)); }
         finally
         {
             OfflineBusy = false;
@@ -349,7 +349,7 @@ public sealed class ToolsViewModel : ObservableObject
             OfflineSay(failed.Count == 0 ? text : Tx.Raw(text + " " + Loc.T("Not downloaded: {0}.",
                 string.Join("; ", failed.Select(f => f.Name + " (" + f.Reason + ")")))));
         }
-        catch (Exception ex) { OfflineSay(Tx.Of("Couldn't download the drivers: {0}", ex.Message)); }
+        catch (Exception ex) { ErrorLog.Write("Couldn't download the drivers", ex); OfflineSay(Tx.Of("Couldn't download the drivers: {0}", ex.Message)); }
         finally { OfflineBusy = false; }
     }
 
@@ -437,6 +437,7 @@ public sealed class ToolsViewModel : ObservableObject
             Say(result.Success && result.RebootRequired
                 ? Tx.Of("{0} A restart finishes it.", result.Message)
                 : result.Message);
+            if (!result.Success) ErrorLog.Write($"Not rolled back: {info.Name} to {row.VersionLabel}", result.Message);
             if (result.Success && result.RebootRequired) _scan.AskRestart();
             if (result.Success && !_demo) await LoadBackupsAsync();
             else if (result.Success) row.MarkInstalled();
@@ -563,6 +564,10 @@ public sealed class SettingsViewModel : ObservableObject
         AppUpdate = appUpdate;
         SaveReportCommand = new RelayCommand(_ => SaveReport(), _ => _scan.HasResults);
         CopyReportCommand = new RelayCommand(_ => CopyReport(), _ => _scan.HasResults);
+        OpenLogCommand = new RelayCommand(_ => SystemSafety.Open(ErrorLog.FilePath), _ => HasErrors);
+        ClearLogCommand = new RelayCommand(_ => { _logInUse = !ErrorLog.Clear(); LogChanged(); }, _ => HasErrors);
+        // Errors can be logged from any thread.
+        ErrorLog.Changed += () => Application.Current?.Dispatcher.BeginInvoke(() => { _logInUse = false; LogChanged(); });
         StopIgnoringCommand = new RelayCommand(p => { if (p is IgnoredRow r) _scan.StopIgnoring(r.Entry); });
         Loc.Changed += () => { LoadIgnored(); OnPropertyChanged(string.Empty); };
         _scan.IgnoredChanged += LoadIgnored;
@@ -609,6 +614,24 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(IgnoredCount));
     }
 
+    // ----- error log (troubleshooting)
+    public ICommand OpenLogCommand { get; }
+    public ICommand ClearLogCommand { get; }
+    private bool _logInUse;
+
+    public bool HasErrors => ErrorLog.LastEntry is not null;
+    public string LogHint => _logInUse ? Loc.T("Couldn't clear the log. Close it in other programs and try again.")
+        : ErrorLog.LastEntry is { } t
+        ? Loc.T("Last entry: {0}. The log stays on this PC; attach it when you report a problem.", t.ToString("g", Loc.Culture))
+        : Loc.T("No errors so far. If something goes wrong, the details are saved here, on this PC only.");
+
+    private void LogChanged()
+    {
+        OnPropertyChanged(nameof(HasErrors));
+        OnPropertyChanged(nameof(LogHint));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
     // ----- driver report (troubleshooting)
     public ICommand SaveReportCommand { get; }
     public ICommand CopyReportCommand { get; }
@@ -639,6 +662,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Couldn't save the driver report", ex);
             ReportSay(Tx.Of("Couldn't save the report: {0}", ex.Message));
         }
     }

@@ -864,6 +864,22 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+                <Border Style="{StaticResource Card}" Padding="20" Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{l:T 'Error log'}" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding LogHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'Clear'}" Command="{Binding ClearLogCommand}" Margin="0,0,10,0" />
+                            <Button Style="{StaticResource BlueButton}" Content="{l:T 'Open error log'}" Command="{Binding OpenLogCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
                 <TextBlock Text="{l:T 'PERMISSIONS'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,24,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20">

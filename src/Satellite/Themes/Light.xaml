@@ -14,4 +14,6 @@
     <SolidColorBrush x:Key="MutedBrush" Color="#FF5B6788" />
     <SolidColorBrush x:Key="DangerBrush" Color="#FFE5484D" />
     <Color x:Key="ShadowColor">#FF0B1B4D</Color>
+    <!-- behind What's new -->
+    <SolidColorBrush x:Key="ScrimBrush" Color="#660B1B4D" />
 </ResourceDictionary>

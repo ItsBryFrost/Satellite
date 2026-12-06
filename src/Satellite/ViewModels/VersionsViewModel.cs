@@ -129,7 +129,11 @@ public sealed class VersionsViewModel : ObservableObject
         await Task.WhenAll(jobs.Select(async j =>
         {
             try { Add(await j.Run()); }
-            catch { _sourceNotes.Add(Tx.Of("Couldn't reach {0}.", j.Name)); }
+            catch (Exception ex)
+            {
+                ErrorLog.Write($"Other versions of {Device.Name}: couldn't reach {j.Name.English}", ex);
+                _sourceNotes.Add(Tx.Of("Couldn't reach {0}.", j.Name));
+            }
             finally
             {
                 _pending--;
@@ -274,6 +278,7 @@ public sealed class VersionsViewModel : ObservableObject
                 }
                 if (result.RebootRequired) _scan.AskRestart();
             }
+            else ErrorLog.Write($"Version not installed: {Device.Name}, {o.Version}", result.Message);
             Say(result.Success && result.RebootRequired
                 ? Tx.Of("{0} A restart finishes it.", result.Message)
                 : result.Message);

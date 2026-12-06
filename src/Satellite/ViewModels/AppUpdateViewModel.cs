@@ -29,6 +29,8 @@ public sealed class AppUpdateViewModel : ObservableObject
         _autoInstall = autoInstall;
         UpdateCommand = new AsyncRelayCommand(_ => InstallAsync(), _ => _release is not null && !Busy);
         LaterCommand = new RelayCommand(_ => { _dismissed = _release?.Version; IsVisible = false; });
+        ShowNotesCommand = new RelayCommand(_ => NotesOpen = true, _ => HasNotes);
+        CloseNotesCommand = new RelayCommand(_ => NotesOpen = false);
         CheckNowCommand = new AsyncRelayCommand(_ => CheckAsync(manual: true), _ => !Checking && !Busy);
 
         Loc.Changed += () => OnPropertyChanged(string.Empty);
@@ -59,6 +61,27 @@ public sealed class AppUpdateViewModel : ObservableObject
     public ICommand UpdateCommand { get; }
     public ICommand LaterCommand { get; }
     public ICommand CheckNowCommand { get; }
+
+    // ----- What's new
+    public sealed record NoteItem(string Title, string Text);
+    public sealed record NoteRow(string Version, string Date, List<NoteItem> Items);
+
+    private List<ReleaseNote> _notes = new();
+    public ICommand ShowNotesCommand { get; }
+    public ICommand CloseNotesCommand { get; }
+    public bool HasNotes => _notes.Count > 0;
+
+    /// <summary>The notes in the current language, newest version first.</summary>
+    public List<NoteRow> Notes => _notes.Select(n => new NoteRow(
+        Loc.T("Version {0}", n.Version),
+        n.Date?.ToString("d", Loc.Culture) ?? "",
+        n.Changes.Select(c => new NoteItem(InLanguage(c.Title), InLanguage(c.Text))).ToList())).ToList();
+
+    private static string InLanguage(Dictionary<string, string> t) =>
+        t.TryGetValue(Loc.Current, out var s) || t.TryGetValue("en", out s) ? s : "";
+
+    private bool _notesOpen;
+    public bool NotesOpen { get => _notesOpen; set => SetProperty(ref _notesOpen, value); }
 
     /// <summary>True once the first check has finished (used by --screenshot).</summary>
     public bool HasChecked => _lastCheck != DateTime.MinValue && !Checking;
@@ -114,11 +137,20 @@ public sealed class AppUpdateViewModel : ObservableObject
                 ? new AppRelease(_fakeVersion, "https://github.com/" + AppUpdater.Repo + "/releases/latest", 0, null,
                     "https://github.com/" + AppUpdater.Repo + "/releases/latest", null)
                 : await AppUpdater.CheckAsync();
+            // Fetched before the card shows, so it appears complete. --fake-update previews the real notes since 0.3.7.
+            if (found is not null && (found.Version != _release?.Version || !HasNotes))
+            {
+                _notes = await AppUpdater.NotesAsync(found, _fakeVersion is null ? null : "0.3.7");
+                OnPropertyChanged(nameof(Notes));
+                OnPropertyChanged(nameof(HasNotes));
+            }
         }
-        catch
+        catch (Exception ex)
         {
             // Background checks stay quiet when offline; a click says what happened.
-            if (manual) CheckStatusTx = Tx.Of("Couldn't reach GitHub. Check your internet connection and try again.");
+            if (!manual) return;
+            ErrorLog.Write("Couldn't check for a new Satellite version", ex);
+            CheckStatusTx = Tx.Of("Couldn't reach GitHub. Check your internet connection and try again.");
             return;
         }
         finally
@@ -145,6 +177,7 @@ public sealed class AppUpdateViewModel : ObservableObject
     private async Task InstallAsync()
     {
         if (_release is null) return;
+        NotesOpen = false; // the card shows the progress
         Busy = true;
         Progress = 0;
         DetailTx = Tx.Of("Downloading…");

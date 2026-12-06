@@ -14,11 +14,19 @@ public partial class MainWindow : Window
         DataContext = vm;
         InitializeComponent();
 
-        StateChanged += (_, _) =>
+        void ShowState()
         {
             // A maximized borderless window overhangs the screen by the resize border; pad it back in.
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
             MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
+        }
+        StateChanged += (_, _) => ShowState();
+        Loaded += (_, _) => ShowState(); // it can open maximized, as it was closed
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Escape || !vm.AppUpdate.NotesOpen) return;
+            vm.AppUpdate.NotesOpen = false;
+            e.Handled = true;
         };
 
         vm.ShowScanRequested += () => NavScan.IsChecked = true;
@@ -50,6 +58,16 @@ public partial class MainWindow : Window
         if (name == nameof(NavReport)) await _vm.Report.EnsureLoadedAsync();
         if (name == nameof(NavTools)) await _vm.Tools.LoadBackupsAsync();
     }
+
+    // ----- What's new
+    private void Notes_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is not true) return;
+        NotesScroll.ScrollToTop();
+        Dispatcher.BeginInvoke(() => NotesClose.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void NotesScrim_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => _vm.AppUpdate.NotesOpen = false;
 
     // ----- language menu
     private DateTime _langClosedAt;
