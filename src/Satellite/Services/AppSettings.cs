@@ -21,6 +21,9 @@ public sealed class AppSettings
 
     /// <summary>Automatic checks: "off", "daily" or "weekly". When on, Satellite starts with Windows in the notification area.</summary>
     public string AutoScan { get; set; } = "off";
+
+    /// <summary>Look: "system" (follow Windows), "light" or "dark".</summary>
+    public string Theme { get; set; } = "system";
     /// <summary>Closing the window keeps Satellite in the notification area (always true while automatic checks are on).</summary>
     public bool KeepInTray { get; set; }
     /// <summary>The updates the last notification was about, so the same ones aren't announced again.</summary>

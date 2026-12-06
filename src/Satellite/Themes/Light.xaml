@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Light: Satellite's original look. Same keys as Dark.xaml. -->
+    <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFFFF" />      <!-- text on blue, always white -->
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF" />    <!-- window, sidebar, cards -->
+    <SolidColorBrush x:Key="BlueBrush" Color="#FF0231CC" />
+    <SolidColorBrush x:Key="GreenBrush" Color="#FFBAFC00" />
+    <SolidColorBrush x:Key="OnGreenBrush" Color="#FF0231CC" />    <!-- text on lime -->
+    <SolidColorBrush x:Key="BlueSoftBrush" Color="#FFEEF2FD" />
+    <SolidColorBrush x:Key="LineBrush" Color="#FFE3E9FA" />
+    <SolidColorBrush x:Key="HoverLineBrush" Color="#FFB9C7F2" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#FFD5DCF0" />
+    <SolidColorBrush x:Key="InkBrush" Color="#FF0B1B4D" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#FF5B6788" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FFE5484D" />
+    <Color x:Key="ShadowColor">#FF0B1B4D</Color>
+</ResourceDictionary>

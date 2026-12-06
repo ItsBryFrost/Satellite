@@ -10,9 +10,11 @@ namespace Satellite.ViewModels;
 public sealed class MainViewModel : ObservableObject
 {
     public MainViewModel(bool autoScan, bool demo = false, string? fakeUpdate = null, bool justUpdated = false,
-        bool autoInstall = false, string? language = null)
+        bool autoInstall = false, string? language = null, string? theme = null)
     {
         Settings = AppSettings.Load();
+        // --theme light|dark for this run (screenshots); otherwise the saved choice.
+        ThemeManager.Apply(theme ?? Settings.Theme);
         // Language first, so every page starts in it.
         Loc.Set(language ?? Settings.Language ?? Loc.SystemDefault());
         Languages = Loc.Languages.Select(l => new LanguageOption(l, SetLanguage)).ToList();
@@ -712,6 +714,22 @@ public sealed class SettingsViewModel : ObservableObject
     // ----- automatic checks and the notification area
     /// <summary>Raised when automatic checks or Keep in the notification area change (the tray icon and startup entry follow).</summary>
     public event Action? BackgroundChanged;
+
+    // ----- appearance: follow Windows, or always light / dark
+    private void SetTheme(string mode)
+    {
+        if (_s.Theme == mode) return;
+        _s.Theme = mode;
+        _s.Save();
+        ThemeManager.Apply(mode);
+        OnPropertyChanged(nameof(ThemeSystem));
+        OnPropertyChanged(nameof(ThemeLight));
+        OnPropertyChanged(nameof(ThemeDark));
+    }
+
+    public bool ThemeSystem { get => _s.Theme is not (ThemeManager.Light or ThemeManager.Dark); set { if (value) SetTheme(ThemeManager.System); } }
+    public bool ThemeLight { get => _s.Theme == ThemeManager.Light; set { if (value) SetTheme(ThemeManager.Light); } }
+    public bool ThemeDark { get => _s.Theme == ThemeManager.Dark; set { if (value) SetTheme(ThemeManager.Dark); } }
 
     private void SetAutoScan(string mode)
     {

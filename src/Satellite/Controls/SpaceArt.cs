@@ -51,6 +51,7 @@ public sealed class SpaceBackground : FrameworkElement
     {
         IsHitTestVisible = false;
         SizeChanged += (_, _) => InvalidateVisual();
+        Satellite.Infrastructure.ThemeManager.Changed += InvalidateVisual;
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -65,10 +66,12 @@ public sealed class SpaceBackground : FrameworkElement
         var thin = new Pen(SpaceInk.Green, 1.1);
         thin.Freeze();
 
-        // Big sweeping orbits, like the reference art
+        // Big sweeping orbits, like the reference art. On the dark theme lime glares, so the lines are softer.
+        dc.PushOpacity(Satellite.Infrastructure.ThemeManager.IsDark ? 0.45 : 1);
         Orbit(dc, new Point(w * 0.72, h * 0.30), w * 0.62, h * 0.20, -16, orbit);
         Orbit(dc, new Point(w * 0.30, h * 0.98), w * 0.70, h * 0.22, -8, orbit);
         Orbit(dc, new Point(w * 0.92, h * 0.18), w * 0.22, h * 0.07, 28, thin);
+        dc.Pop();
 
         foreach (var s in Stars)
             dc.DrawGeometry(SpaceInk.Green, null, SpaceInk.Star(new Point(s.X * w, s.Y * h), s.R));

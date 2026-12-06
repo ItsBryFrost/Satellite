@@ -9,6 +9,7 @@ public partial class VersionsWindow : Window
     {
         DataContext = vm;
         InitializeComponent();
+        Infrastructure.ThemeManager.FollowTitleBar(this);
         Closed += (_, _) => vm.Detach();
     }
 

@@ -53,7 +53,9 @@ public partial class App : Application
         // --offline-folder "path" : open an offline driver folder on the Scan page (after restarting as administrator).
         var offlineFolder = e.Args.SkipWhile(a => a != ScanViewModel.OfflineArg).Skip(1).FirstOrDefault();
         if (offlineFolder is not null) autoScan = false;
-        var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang);
+        // --theme light|dark : start in that look for this run (doesn't change the saved choice).
+        var theme = e.Args.SkipWhile(a => a != "--theme").Skip(1).FirstOrDefault();
+        var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang, theme);
         var window = new MainWindow(vm, page);
         window.Activated += (_, _) => vm.AppUpdate.OnActivated();
         // Started with Windows for automatic checks: stay in the notification area until the user opens it.

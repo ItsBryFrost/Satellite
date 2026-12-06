@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.9",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "title": {
+          "en": "Dark mode",
+          "pt": "Modo escuro",
+          "es": "Modo oscuro"
+        },
+        "text": {
+          "en": "Pick a look in Settings > Appearance: Match Windows (the default, follows your Windows app mode and switches with it), Light or Dark. Dark keeps Satellite's blue and lime on deep navy.",
+          "pt": "Escolha a aparência em Configurações > Aparência: Igual ao Windows (o padrão, segue o modo de apps do Windows e muda junto), Claro ou Escuro. O escuro mantém o azul e o verde-limão do Satellite sobre um azul-marinho profundo.",
+          "es": "Elige el aspecto en Configuración > Apariencia: Igual que Windows (el predeterminado, sigue el modo de aplicaciones de Windows y cambia con él), Claro u Oscuro. El oscuro mantiene el azul y el verde lima de Satellite sobre un azul marino profundo."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.8",
     "date": "2026-12-05",
     "changes": [

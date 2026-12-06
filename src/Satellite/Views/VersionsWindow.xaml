@@ -6,9 +6,9 @@
         Icon="/Assets/Satellite.ico"
         Width="780" Height="660" MinWidth="620" MinHeight="460"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{StaticResource WhiteBrush}"
+        Background="{DynamicResource SurfaceBrush}"
         FontFamily="{StaticResource UiFont}"
-        Foreground="{StaticResource InkBrush}"
+        Foreground="{DynamicResource InkBrush}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True">
 
@@ -17,7 +17,7 @@
                       CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
-    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="40" />
@@ -29,7 +29,7 @@
             </Grid.RowDefinitions>
 
             <!-- title bar -->
-            <TextBlock Text="{l:T 'Other versions'}" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource MutedBrush}"
+            <TextBlock Text="{l:T 'Other versions'}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
                        VerticalAlignment="Center" Margin="24,0,0,0" />
             <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" HorizontalAlignment="Right" VerticalAlignment="Top"
                     WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="{l:T 'Close'}" />
@@ -40,7 +40,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="48" Height="48" CornerRadius="24" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
+                <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource BlueSoftBrush}" VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="20" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -50,12 +50,12 @@
             </Grid>
 
             <!-- kept on a version -->
-            <Border Grid.Row="2" Background="{StaticResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="24,0,24,12"
+            <Border Grid.Row="2" Background="{DynamicResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="24,0,24,12"
                     Visibility="{Binding IsKept, Converter={StaticResource BoolVis}}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="14,6" FontSize="12.5"
                             Content="{l:T 'Get updates again'}" Command="{Binding GetUpdatesCommand}" Margin="12,0,0,0" />
-                    <TextBlock Text="{Binding KeptText}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding KeptText}" Foreground="{DynamicResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                 </DockPanel>
             </Border>
 
@@ -78,7 +78,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="4,10">
+                                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="4,10">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -89,7 +89,7 @@
                                                 <TextBlock Text="{Binding Version}" FontSize="15" FontWeight="Bold" />
                                                 <Border Style="{StaticResource Badge}" Margin="10,0,0,0" VerticalAlignment="Center"
                                                         Visibility="{Binding Tag, Converter={StaticResource TextVis}}">
-                                                    <TextBlock Text="{Binding Tag}" FontSize="10" FontWeight="Black" Foreground="{StaticResource BlueBrush}" />
+                                                    <TextBlock Text="{Binding Tag}" FontSize="10" FontWeight="Black" Foreground="{DynamicResource BlueBrush}" />
                                                 </Border>
                                             </StackPanel>
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
@@ -115,12 +115,12 @@
             </ScrollViewer>
 
             <!-- bottom: keep choice, status, restart -->
-            <Border Grid.Row="5" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="24,12,24,14">
+            <Border Grid.Row="5" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="24,12,24,14">
                 <StackPanel>
                     <ContentControl Content="{Binding Scan}" ContentTemplate="{StaticResource RestartCard}" Focusable="False" />
-                    <Border Background="{StaticResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,10"
+                    <Border Background="{DynamicResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,10"
                             Visibility="{Binding Message, Converter={StaticResource TextVis}}">
-                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Message}" Foreground="{DynamicResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     </Border>
                     <Grid>
                         <Grid.ColumnDefinitions>

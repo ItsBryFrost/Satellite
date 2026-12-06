@@ -29,6 +29,7 @@
 - **Tools.** Restore point, driver backups, System Restore, Device Manager and more.
 - **Updates itself.** When a new Satellite version is out, a card pops up in the sidebar; one click downloads it (checked against GitHub's SHA-256) and restarts.
 - **Report a problem.** The Report tab turns a description into a GitHub issue with the Satellite version, Windows version, hardware and last scan attached, shown in full before anything is sent.
+- **Light or dark.** Settings > Appearance: **Match Windows** (the default, follows your Windows app mode and switches with it), **Light** or **Dark**. Dark mode keeps Satellite's blue and lime on deep navy.
 - **Three languages.** English, Português and Español, picked from the flag button in the sidebar (follows your Windows language the first time). Translations live in `src/Satellite/Assets/Lang/*.json`, keyed by the English text.
 - **Driver report.** Settings > Troubleshooting saves or copies a text report of every driver, why each update was offered (missing, disabled, replaces a generic Microsoft driver, or a newer version), and how Windows is set up. Handy when a PC shows "way too many" updates.
 - **Respects customized Windows.** On builds like XOS, AtlasOS, ReviOS or "Lite" ISOs, Satellite says so, skips devices you disabled, never turns services back on, puts back your power plan and MSI/interrupt settings after an install, and opens NVIDIA's installer so you pick the components. Devices with no driver are listed apart and left out of Update All.
@@ -66,6 +67,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | `--scan` | Start a scan on launch |
 | `--demo` | Fake a few outdated drivers to preview the UI (nothing installs) |
 | `--page hardware\|tools\|settings\|report\|about` | Open on a page |
+| `--theme light\|dark` | Start in that look for this run (the saved choice is unchanged) |
 | `--lang en\|pt\|es` | Start in a language for this run (the saved choice is unchanged) |
 | `--screenshot file.png` | Render the window to a PNG once idle, then exit |
 | `--report file.txt` | Write the driver report (and the Report tab preview) once idle, then exit |

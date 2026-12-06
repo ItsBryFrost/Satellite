@@ -24,12 +24,12 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Border Width="46" Height="46" CornerRadius="23" Background="{StaticResource BlueSoftBrush}">
+                <Border Width="46" Height="46" CornerRadius="23" Background="{DynamicResource BlueSoftBrush}">
                     <TextBlock Style="{StaticResource Icon}" FontSize="19" Text="{Binding Icon}" />
                 </Border>
 
                 <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                    <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NameTip}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{StaticResource BlueBrush}" FontWeight="Bold" /></TextBlock>
+                    <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NameTip}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{DynamicResource BlueBrush}" FontWeight="Bold" /></TextBlock>
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                 </StackPanel>
 
@@ -48,10 +48,10 @@
                     <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Update.SourceText}" Style="{StaticResource Muted}"
                                FontSize="11" Margin="0,3,0,0" TextWrapping="NoWrap" />
                     <Border Grid.Row="1" Style="{StaticResource Badge}" Margin="0,4,10,0" HorizontalAlignment="Left">
-                        <TextBlock Text="{l:T 'NEW'}" FontSize="10" FontWeight="Black" Foreground="{StaticResource BlueBrush}" />
+                        <TextBlock Text="{l:T 'NEW'}" FontSize="10" FontWeight="Black" Foreground="{DynamicResource OnGreenBrush}" />
                     </Border>
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding NewDateText}" FontSize="13" FontWeight="Bold"
-                               Foreground="{StaticResource BlueBrush}" Margin="0,4,0,0" VerticalAlignment="Center" />
+                               Foreground="{DynamicResource BlueBrush}" Margin="0,4,0,0" VerticalAlignment="Center" />
                 </Grid>
 
                 <Grid Grid.Column="3" VerticalAlignment="Center">
@@ -59,7 +59,7 @@
                             Visibility="{Binding CanUpdate, Converter={StaticResource BoolVis}}"
                             Command="{Binding DataContext.UpdateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                             CommandParameter="{Binding}" />
-                    <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" Foreground="{StaticResource BlueBrush}"
+                    <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" Foreground="{DynamicResource BlueBrush}"
                                TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding ShowStatus, Converter={StaticResource BoolVis}}" />
                 </Grid>
@@ -74,18 +74,18 @@
                                   IsHitTestVisible="{Binding IsOpen, ElementName=IgnorePopup, Converter={StaticResource Not}}">
                         <ToggleButton.Template>
                             <ControlTemplate TargetType="ToggleButton">
-                                <Border x:Name="Bd" CornerRadius="20" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                                <Border x:Name="Bd" CornerRadius="20" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
                                     <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="14"
-                                               Foreground="{StaticResource BlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                               Foreground="{DynamicResource BlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
-                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlueBrush}" />
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BlueSoftBrush}" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BlueBrush}" />
                                     </Trigger>
                                     <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
-                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlueBrush}" />
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BlueSoftBrush}" />
+                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BlueBrush}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -93,10 +93,10 @@
                     </ToggleButton>
                     <Popup x:Name="IgnorePopup" PlacementTarget="{Binding ElementName=IgnoreToggle}" Placement="Bottom"
                            HorizontalOffset="-250" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                        <Border Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                                 CornerRadius="12" Padding="6" Margin="8" Width="290">
                             <Border.Effect>
-                                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" Color="#0B1B4D" />
+                                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" Color="{DynamicResource ShadowColor}" />
                             </Border.Effect>
                             <StackPanel>
                                 <Button Command="{Binding Tag.IgnoreVersionCommand, ElementName=IgnoreToggle}" CommandParameter="{Binding}"
@@ -112,7 +112,7 @@
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BlueSoftBrush}" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -131,7 +131,7 @@
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BlueSoftBrush}" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -150,7 +150,7 @@
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BlueSoftBrush}" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -166,7 +166,7 @@
 
     <!-- Row: up-to-date driver (compact) -->
     <DataTemplate x:Key="UpToDateRow">
-        <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="6,10" Background="#01FFFFFF">
+        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="6,10" Background="#01FFFFFF">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="34" />
@@ -179,20 +179,20 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="{Binding Icon}" HorizontalAlignment="Left" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <TextBlock FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding IdTip}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{StaticResource BlueBrush}" FontWeight="Bold" /></TextBlock>
+                    <TextBlock FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding IdTip}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{DynamicResource BlueBrush}" FontWeight="Bold" /></TextBlock>
                     <TextBlock Text="{Binding ClassDisplay}" Style="{StaticResource Muted}" FontSize="11.5" />
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 <TextBlock Grid.Column="3" Text="{Binding CurrentDateText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"
                            Visibility="{Binding IsSkipped, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
-                <Border Grid.Column="4" Width="20" Height="20" CornerRadius="10" Background="{StaticResource GreenBrush}" HorizontalAlignment="Right"
+                <Border Grid.Column="4" Width="20" Height="20" CornerRadius="10" Background="{DynamicResource GreenBrush}" HorizontalAlignment="Right"
                         Visibility="{Binding IsSkipped, Converter={StaticResource BoolVis}, ConverterParameter=invert}">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="10" FontWeight="Bold" />
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnGreenBrush}" />
                 </Border>
                 <Border Grid.Column="3" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Background="{StaticResource BlueSoftBrush}" CornerRadius="8" Padding="8,2"
+                        Background="{DynamicResource BlueSoftBrush}" CornerRadius="8" Padding="8,2"
                         Visibility="{Binding IsSkipped, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="{Binding SkipText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="{Binding SkipText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
                 </Border>
                 <Button Grid.Column="5" Style="{StaticResource RoundIconButton}" Content="&#xE81C;" HorizontalAlignment="Right"
                         Visibility="{Binding CanPickVersion, Converter={StaticResource BoolVis}}"
@@ -210,7 +210,7 @@
 
     <!-- Restart now / Restart later, shared by the Scan page (after updates) and Tools (after a rollback). Bound to ScanViewModel. -->
     <DataTemplate x:Key="RestartCard">
-                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14" BorderBrush="{StaticResource BlueBrush}" BorderThickness="2"
+                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="2"
                         Visibility="{Binding ShowRestart, Converter={StaticResource BoolVis}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -218,7 +218,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" FontSize="22" Foreground="{StaticResource BlueBrush}"
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" FontSize="22" Foreground="{DynamicResource BlueBrush}"
                                    VerticalAlignment="Center" Margin="0,0,14,0" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding RestartTitle}" FontWeight="SemiBold" FontSize="15" />
@@ -243,8 +243,8 @@
                 <c:Planet Width="300" Height="300" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-110,0,0,-140" />
 
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,-30,0,0">
-                    <TextBlock Text="{l:T 'KEEP YOUR PC'}" FontSize="46" FontWeight="Black" Foreground="{StaticResource BlueBrush}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{l:T 'IN PERFECT ORBIT'}" FontSize="46" FontWeight="Black" Foreground="{StaticResource BlueBrush}" HorizontalAlignment="Center" Margin="0,-14,0,0" />
+                    <TextBlock Text="{l:T 'KEEP YOUR PC'}" FontSize="46" FontWeight="Black" Foreground="{DynamicResource BlueBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{l:T 'IN PERFECT ORBIT'}" FontSize="46" FontWeight="Black" Foreground="{DynamicResource BlueBrush}" HorizontalAlignment="Center" Margin="0,-14,0,0" />
 
                     <Grid HorizontalAlignment="Center" Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
@@ -252,15 +252,15 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="40" />
                         </Grid.ColumnDefinitions>
-                        <Rectangle Height="2" Fill="{StaticResource GreenBrush}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{l:T 'SCAN  ·  UPDATE  ·  LIFTOFF'}" FontWeight="Bold" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="12,0" />
-                        <Rectangle Grid.Column="2" Height="2" Fill="{StaticResource GreenBrush}" VerticalAlignment="Center" />
+                        <Rectangle Height="2" Fill="{DynamicResource GreenBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{l:T 'SCAN  ·  UPDATE  ·  LIFTOFF'}" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="12,0" />
+                        <Rectangle Grid.Column="2" Height="2" Fill="{DynamicResource GreenBrush}" VerticalAlignment="Center" />
                     </Grid>
 
                     <!-- Scan button with orbiting satellite -->
                     <Grid Width="270" Height="270" Margin="0,30,0,0">
-                        <Ellipse Stroke="{StaticResource GreenBrush}" StrokeThickness="2" />
-                        <Ellipse Stroke="{StaticResource BlueBrush}" StrokeThickness="1" Margin="22" Opacity="0.25" StrokeDashArray="2 4" />
+                        <Ellipse Stroke="{DynamicResource GreenBrush}" StrokeThickness="2" />
+                        <Ellipse Stroke="{DynamicResource BlueBrush}" StrokeThickness="1" Margin="22" Opacity="0.25" StrokeDashArray="2 4" />
 
                         <!-- orbiting satellite -->
                         <Grid RenderTransformOrigin="0.5,0.5">
@@ -277,15 +277,15 @@
                                     </BeginStoryboard>
                                 </EventTrigger>
                             </Grid.Triggers>
-                            <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource WhiteBrush}"
-                                    BorderBrush="{StaticResource GreenBrush}" BorderThickness="2"
+                            <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource SurfaceBrush}"
+                                    BorderBrush="{DynamicResource GreenBrush}" BorderThickness="2"
                                     VerticalAlignment="Top" Margin="0,-17,0,0">
                                 <c:SatelliteLogo Margin="4" />
                             </Border>
                         </Grid>
 
                         <!-- radar sweep while scanning -->
-                        <Ellipse Margin="22" StrokeThickness="4" Stroke="{StaticResource GreenBrush}" StrokeDashArray="18 60"
+                        <Ellipse Margin="22" StrokeThickness="4" Stroke="{DynamicResource GreenBrush}" StrokeDashArray="18 60"
                                  RenderTransformOrigin="0.5,0.5"
                                  Visibility="{Binding State, Converter={StaticResource EnumVis}, ConverterParameter=Scanning}">
                             <Ellipse.RenderTransform>
@@ -363,11 +363,11 @@
                 <!-- After an update that needs a restart: the user picks Restart now or Restart later. -->
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RestartCard}" Focusable="False" />
 
-                <Border Background="{StaticResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,14"
+                <Border Background="{DynamicResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,14"
                         Visibility="{Binding Banner, Converter={StaticResource TextVis}}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE946;" FontSize="14" Margin="0,1,10,0" VerticalAlignment="Top" />
-                        <TextBlock Text="{Binding Banner}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Banner}" Foreground="{DynamicResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     </DockPanel>
                 </Border>
                 </StackPanel>
@@ -379,9 +379,9 @@
                         <!-- devices with no driver: shown apart, never in Update All -->
                         <StackPanel Visibility="{Binding MissingCount, Converter={StaticResource CountVis}}">
                             <StackPanel Orientation="Horizontal" Margin="2,14,0,2">
-                                <TextBlock Text="{l:T 'WITHOUT A DRIVER'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" />
+                                <TextBlock Text="{l:T 'WITHOUT A DRIVER'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" />
                                 <Border Style="{StaticResource Badge}" Margin="10,0,0,0">
-                                    <TextBlock Text="{Binding MissingCount}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BlueBrush}" />
+                                    <TextBlock Text="{Binding MissingCount}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource OnGreenBrush}" />
                                 </Border>
                             </StackPanel>
                             <TextBlock Text="{l:T 'These devices have no driver at all. Windows or you may have left them out on purpose, so Update All skips them. Install only what you use.'}"
@@ -395,7 +395,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <c:Planet Width="70" Height="70" />
                                 <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Your drivers are in perfect orbit 🚀'}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BlueBrush}" />
+                                    <TextBlock Text="{l:T 'Your drivers are in perfect orbit 🚀'}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource BlueBrush}" />
                                     <TextBlock Text="{l:T 'Windows Update has no newer drivers for this PC right now. Check back anytime.'}"
                                                Style="{StaticResource Muted}" Margin="0,4,0,0" />
                                 </StackPanel>
@@ -404,9 +404,9 @@
 
                         <StackPanel Visibility="{Binding ShowUpToDate, Converter={StaticResource BoolVis}}">
                             <StackPanel Orientation="Horizontal" Margin="2,22,0,8">
-                                <TextBlock Text="{l:T 'UP TO DATE'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" />
+                                <TextBlock Text="{l:T 'UP TO DATE'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" />
                                 <Border Style="{StaticResource Badge}" Margin="10,0,0,0">
-                                    <TextBlock Text="{Binding UpToDateCount}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BlueBrush}" />
+                                    <TextBlock Text="{Binding UpToDateCount}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource OnGreenBrush}" />
                                 </Border>
                             </StackPanel>
                             <Border Style="{StaticResource Card}" Padding="12,4">
@@ -449,11 +449,11 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource BlueBrush}" VerticalAlignment="Top">
-                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="18" Foreground="{StaticResource GreenBrush}" />
+                                    <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource BlueBrush}" VerticalAlignment="Top">
+                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="18" Foreground="{DynamicResource GreenBrush}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="14,0,0,0">
-                                        <TextBlock Text="{l:TB Label}" FontSize="11" FontWeight="Black" Foreground="{StaticResource BlueBrush}" />
+                                        <TextBlock Text="{l:TB Label}" FontSize="11" FontWeight="Black" Foreground="{DynamicResource BlueBrush}" />
                                         <TextBlock Text="{Binding Value}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0" />
                                     </StackPanel>
                                 </Grid>
@@ -479,9 +479,9 @@
                 <TextBlock Text="{l:T 'Tools'}" Style="{StaticResource Headline}" FontSize="34" />
                 <TextBlock Text="{l:T 'Mission control for backups, restores and devices.'}" Style="{StaticResource Muted}" FontSize="14" />
             </StackPanel>
-            <Border Grid.Row="1" Background="{StaticResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,14"
+            <Border Grid.Row="1" Background="{DynamicResource BlueSoftBrush}" CornerRadius="12" Padding="14,10" Margin="0,0,0,14"
                     Visibility="{Binding Message, Converter={StaticResource TextVis}}">
-                <TextBlock Text="{Binding Message}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
             </Border>
             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,10,24">
               <StackPanel>
@@ -501,7 +501,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="48" Height="48" CornerRadius="24" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Top">
+                                    <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource BlueSoftBrush}" VerticalAlignment="Top">
                                         <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="20" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="14,0,12,0">
@@ -517,7 +517,7 @@
                 </ItemsControl>
 
                 <!-- Offline scan: hardware file on the PC without internet, drivers downloaded elsewhere, installed from the folder -->
-                <TextBlock Text="{l:T 'OFFLINE SCAN'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,12,0,8" />
+                <TextBlock Text="{l:T 'OFFLINE SCAN'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,12,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,12,12">
                     <StackPanel>
                         <TextBlock Text="{l:T 'For a PC without internet. 1: on that PC, save a hardware file. 2: on a PC with internet, open the file; Satellite finds drivers for that hardware and downloads them to a folder (a USB stick works). 3: back on the first PC, install from that folder.'}"
@@ -532,9 +532,9 @@
                         </WrapPanel>
                         <TextBlock Text="{l:T 'Windows Update and AMD can only check the PC Satellite runs on, so another PC gets drivers from the Microsoft Update Catalog and NVIDIA.'}"
                                    Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="2,0,0,4" />
-                        <Border Background="{StaticResource BlueSoftBrush}" CornerRadius="10" Padding="12,8" Margin="0,8,0,0"
+                        <Border Background="{DynamicResource BlueSoftBrush}" CornerRadius="10" Padding="12,8" Margin="0,8,0,0"
                                 Visibility="{Binding OfflineStatus, Converter={StaticResource TextVis}}">
-                            <TextBlock Text="{Binding OfflineStatus}" Foreground="{StaticResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding OfflineStatus}" Foreground="{DynamicResource BlueBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         </Border>
                         <StackPanel Visibility="{Binding HasFound, Converter={StaticResource BoolVis}}" Margin="0,12,0,0">
                             <TextBlock Text="{Binding FoundTitle}" FontSize="14" FontWeight="Bold" Margin="2,0,0,4" />
@@ -547,8 +547,8 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
-                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="15" Foreground="{StaticResource BlueBrush}"
+                                            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource BlueSoftBrush}" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="15" Foreground="{DynamicResource BlueBrush}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
@@ -571,7 +571,7 @@
                     </StackPanel>
                 </Border>
                 <!-- Pick any version of a driver: find the device, then Other versions -->
-                <TextBlock Text="{l:T 'INSTALL ANOTHER VERSION'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,12,0,8" />
+                <TextBlock Text="{l:T 'INSTALL ANOTHER VERSION'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,12,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,12,12">
                     <StackPanel>
                         <TextBlock Text="{l:T 'Know a driver version that works better? Find the device, then pick any version Satellite can find: older or newer.'}"
@@ -590,8 +590,8 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
-                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="15" Foreground="{StaticResource BlueBrush}"
+                                        <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource BlueSoftBrush}" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="15" Foreground="{DynamicResource BlueBrush}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
@@ -616,7 +616,7 @@
                 </Border>
 
                 <!-- Roll back to a driver Satellite backed up before an update -->
-                <TextBlock Text="{l:T 'ROLL BACK A DRIVER'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,12,0,8" />
+                <TextBlock Text="{l:T 'ROLL BACK A DRIVER'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,12,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,12,0">
                     <StackPanel>
                         <TextBlock Text="{l:T 'Satellite backs up each driver before it replaces it. Put one back if the new driver gives you trouble.'}"
@@ -633,14 +633,14 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
-                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="16" Foreground="{StaticResource BlueBrush}"
+                                        <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource BlueSoftBrush}" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="16" Foreground="{DynamicResource BlueBrush}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Status}" Foreground="{StaticResource BlueBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"
+                                            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource BlueBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"
                                                        Visibility="{Binding Status, Converter={StaticResource TextVis}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -682,13 +682,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource BlueSoftBrush}" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE895;" FontSize="18" Foreground="{StaticResource BlueBrush}"
+                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource BlueSoftBrush}" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE895;" FontSize="18" Foreground="{DynamicResource BlueBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center">
                             <TextBlock FontWeight="SemiBold" FontSize="14">
-                                <Run Text="{l:T 'Satellite updates'}" /><Run Text="  ·  " Foreground="{StaticResource MutedBrush}" /><Run Text="{Binding VersionText, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" FontWeight="Normal" />
+                                <Run Text="{l:T 'Satellite updates'}" /><Run Text="  ·  " Foreground="{DynamicResource MutedBrush}" /><Run Text="{Binding VersionText, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" FontWeight="Normal" />
                             </TextBlock>
                             <TextBlock Text="{Binding CheckStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                         </StackPanel>
@@ -710,7 +710,7 @@
                             </StackPanel>
                             <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CreateRestorePoint}" VerticalAlignment="Center" Margin="16,0,0,0" />
                         </Grid>
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" />
                         <Grid Margin="0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -722,7 +722,7 @@
                             </StackPanel>
                             <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BackupBeforeUpdate}" VerticalAlignment="Center" Margin="16,0,0,0" />
                         </Grid>
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" />
                         <Grid Margin="0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -734,7 +734,7 @@
                             </StackPanel>
                             <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CheckCatalog}" VerticalAlignment="Center" Margin="16,0,0,0" />
                         </Grid>
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" />
                         <Grid Margin="0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -746,7 +746,7 @@
                             </StackPanel>
                             <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CheckVendorDrivers}" VerticalAlignment="Center" Margin="16,0,0,0" />
                         </Grid>
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" />
                         <StackPanel Margin="0,12">
                             <TextBlock Text="{l:T 'NVIDIA driver install'}" FontWeight="SemiBold" FontSize="14" />
                             <TextBlock Text="{Binding NvidiaHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
@@ -757,7 +757,7 @@
                                 <RadioButton Style="{StaticResource Chip}" GroupName="NvidiaInstall" Tag="&#xE713;" Content="{l:T 'Let me choose'}" IsChecked="{Binding NvidiaChoose}" Margin="0,0,8,6" />
                             </WrapPanel>
                         </StackPanel>
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" />
                         <Grid Margin="0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -772,8 +772,22 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Appearance: follow Windows, or always light / dark -->
+                <TextBlock Text="{l:T 'APPEARANCE'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,24,0,8" />
+                <Border Style="{StaticResource Card}" Padding="20,6">
+                    <StackPanel Margin="0,12">
+                        <TextBlock Text="{l:T 'Theme'}" FontWeight="SemiBold" FontSize="14" />
+                        <TextBlock Text="{l:T 'Match Windows follows your light or dark app mode in Windows settings.'}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,10,0,0">
+                            <RadioButton Style="{StaticResource Chip}" GroupName="Theme" Tag="&#xE7F4;" Content="{l:T 'Match Windows'}" IsChecked="{Binding ThemeSystem}" Margin="0,0,8,6" />
+                            <RadioButton Style="{StaticResource Chip}" GroupName="Theme" Tag="&#xE706;" Content="{l:T 'Light'}" IsChecked="{Binding ThemeLight}" Margin="0,0,8,6" />
+                            <RadioButton Style="{StaticResource Chip}" GroupName="Theme" Tag="&#xE708;" Content="{l:T 'Dark'}" IsChecked="{Binding ThemeDark}" Margin="0,0,8,6" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Automatic checks: scan on a schedule from the notification area; never installs by itself. -->
-                <TextBlock Text="{l:T 'AUTOMATIC CHECKS'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
+                <TextBlock Text="{l:T 'AUTOMATIC CHECKS'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,24,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20,6">
                     <StackPanel>
                         <StackPanel Margin="0,12">
@@ -785,7 +799,7 @@
                                 <RadioButton Style="{StaticResource Chip}" GroupName="AutoScan" Tag="&#xE8BF;" Content="{l:T 'Every week'}" IsChecked="{Binding AutoScanWeekly}" Margin="0,0,8,6" />
                             </WrapPanel>
                         </StackPanel>
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" />
                         <Grid Margin="0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -802,7 +816,7 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="{l:T 'IGNORED UPDATES'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
+                <TextBlock Text="{l:T 'IGNORED UPDATES'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,24,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20,14">
                     <StackPanel>
                         <TextBlock Text="{l:T 'Nothing ignored. Use the menu next to Update to hide a driver you don\'t want.'}"
@@ -831,7 +845,7 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="{l:T 'TROUBLESHOOTING'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
+                <TextBlock Text="{l:T 'TROUBLESHOOTING'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,24,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -841,7 +855,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{l:T 'Driver report'}" FontSize="15" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding ReportHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                            <TextBlock Text="{Binding ReportStatus}" Foreground="{StaticResource BlueBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                            <TextBlock Text="{Binding ReportStatus}" Foreground="{DynamicResource BlueBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                                        Visibility="{Binding ReportStatus, Converter={StaticResource TextVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -851,7 +865,7 @@
                     </Grid>
                 </Border>
 
-                <TextBlock Text="{l:T 'PERMISSIONS'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
+                <TextBlock Text="{l:T 'PERMISSIONS'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,24,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -897,7 +911,7 @@
                                  Tag="{Binding DetailsHint}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" MaxHeight="260"
                                  VerticalScrollBarVisibility="Auto" MaxLength="4000" />
 
-                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" Margin="0,20,0,4" />
+                        <Rectangle Height="1" Fill="{DynamicResource LineBrush}" Margin="0,20,0,4" />
                         <Grid Margin="0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -924,9 +938,9 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="{l:T 'PREVIEW'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,22,0,8" />
-                <Border Style="{StaticResource Card}" Background="{StaticResource BlueSoftBrush}" BorderThickness="0" Padding="18,14">
-                    <TextBlock Text="{Binding Preview}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="{l:T 'PREVIEW'}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource BlueBrush}" Margin="2,22,0,8" />
+                <Border Style="{StaticResource Card}" Background="{DynamicResource BlueSoftBrush}" BorderThickness="0" Padding="18,14">
+                    <TextBlock Text="{Binding Preview}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
                 </Border>
                 <TextBlock Text="{l:T 'This is exactly what goes into the report. Nothing is sent until you press Submit on GitHub.'}"
                            Style="{StaticResource Muted}" Margin="2,8,0,0" />
@@ -935,14 +949,14 @@
                     <Button Style="{StaticResource PrimaryButton}" Command="{Binding SendCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{l:T 'Send report on GitHub'}" />
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A7;" FontSize="13" Margin="8,1,0,0" Foreground="{StaticResource BlueBrush}" />
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A7;" FontSize="13" Margin="8,1,0,0" Foreground="{DynamicResource BlueBrush}" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'Copy report'}" Command="{Binding CopyCommand}" Margin="10,0,0,0" />
                 </StackPanel>
                 <TextBlock Text="{l:T 'Sending needs a free GitHub account. No account? Copy the report and share it however you like.'}"
                            Style="{StaticResource Muted}" Margin="2,10,0,0" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{StaticResource BlueBrush}" TextWrapping="Wrap" Margin="2,10,0,0"
+                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{DynamicResource BlueBrush}" TextWrapping="Wrap" Margin="2,10,0,0"
                            Visibility="{Binding Status, Converter={StaticResource TextVis}}" />
             </StackPanel>
         </ScrollViewer>
@@ -953,8 +967,8 @@
             <c:Planet Width="240" Height="240" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-70,-90" />
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,-40,0,0">
                 <c:SatelliteLogo Width="120" Height="120" HorizontalAlignment="Center" />
-                <TextBlock Text="SATELLITE" FontSize="48" FontWeight="Black" Foreground="{StaticResource BlueBrush}" HorizontalAlignment="Center" Margin="0,10,0,0" />
-                <TextBlock Text="{l:T 'DRIVER UPDATER'}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-6,0,0" />
+                <TextBlock Text="SATELLITE" FontSize="48" FontWeight="Black" Foreground="{DynamicResource BlueBrush}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                <TextBlock Text="{l:T 'DRIVER UPDATER'}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-6,0,0" />
                 <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,10,0,0" />
                 <TextBlock Text="{l:T 'Free and open-source driver updates for Windows. No paywalls, no ads, no data collection. Drivers come straight from Microsoft, NVIDIA and AMD.'}"
                            Style="{StaticResource Muted}" FontSize="14" TextAlignment="Center" MaxWidth="480" Margin="0,16,0,0" />

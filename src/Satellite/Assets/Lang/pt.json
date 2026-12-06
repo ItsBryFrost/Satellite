@@ -397,5 +397,11 @@
  "1. Save hardware file": "1. Salvar arquivo de hardware",
  "2. Find drivers for a file": "2. Procurar drivers para um arquivo",
  "3. Install from a folder": "3. Instalar de uma pasta",
- "Windows Update and AMD can only check the PC Satellite runs on, so another PC gets drivers from the Microsoft Update Catalog and NVIDIA.": "O Windows Update e a AMD só verificam o PC onde o Satellite está rodando, então outro PC recebe drivers do Catálogo do Microsoft Update e da NVIDIA."
+ "Windows Update and AMD can only check the PC Satellite runs on, so another PC gets drivers from the Microsoft Update Catalog and NVIDIA.": "O Windows Update e a AMD só verificam o PC onde o Satellite está rodando, então outro PC recebe drivers do Catálogo do Microsoft Update e da NVIDIA.",
+ "APPEARANCE": "APARÊNCIA",
+ "Theme": "Tema",
+ "Match Windows follows your light or dark app mode in Windows settings.": "Igual ao Windows segue o modo de aplicativo claro ou escuro das configurações do Windows.",
+ "Match Windows": "Igual ao Windows",
+ "Light": "Claro",
+ "Dark": "Escuro"
 }

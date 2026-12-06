@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark: deep navy instead of white; the lime and blue stay. Blue is lighter so blue text and icons read on navy. -->
+    <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FF0D1430" />
+    <SolidColorBrush x:Key="BlueBrush" Color="#FF4D6FFF" />
+    <SolidColorBrush x:Key="GreenBrush" Color="#FFBAFC00" />
+    <SolidColorBrush x:Key="OnGreenBrush" Color="#FF0231CC" />
+    <SolidColorBrush x:Key="BlueSoftBrush" Color="#FF18234D" />
+    <SolidColorBrush x:Key="LineBrush" Color="#FF243163" />
+    <SolidColorBrush x:Key="HoverLineBrush" Color="#FF3B4E92" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#FF2B3870" />
+    <SolidColorBrush x:Key="InkBrush" Color="#FFE9EDFB" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#FF9DA8CB" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FFFF6B70" />
+    <Color x:Key="ShadowColor">#FF000000</Color>
+</ResourceDictionary>
