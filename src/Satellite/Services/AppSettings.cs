@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Satellite.Services;
@@ -37,25 +36,13 @@ public sealed class AppSettings
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Satellite", "settings.json");
 
-    public static AppSettings Load()
-    {
-        try
-        {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
-        }
-        catch { /* fall back to defaults */ }
-        return new();
-    }
+    /// <summary>The saved settings, or the previous save when that file is damaged, or the defaults.</summary>
+    public static AppSettings Load() => SafeJson.Load<AppSettings>(FilePath) ?? new();
 
     public void Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch { /* non-fatal */ }
+        try { SafeJson.Save(FilePath, this); }
+        catch { /* non-fatal: the last saved settings are still there */ }
     }
 }
 
