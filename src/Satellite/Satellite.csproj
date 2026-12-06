@@ -4,6 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Only for the notification-area icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -12,9 +14,15 @@
     <Product>Satellite Driver Updater</Product>
     <Description>Free and open-source driver updater for Windows.</Description>
     <Copyright>Licensed under GPL-3.0</Copyright>
-    <Version>0.3.6</Version>
+    <Version>0.3.7</Version>
     <ApplicationIcon>Assets\Satellite.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF types win: keep WinForms and System.Drawing out of the global usings. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.0" />

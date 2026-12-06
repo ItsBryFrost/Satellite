@@ -717,6 +717,36 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Automatic checks: scan on a schedule from the notification area; never installs by itself. -->
+                <TextBlock Text="{l:T 'AUTOMATIC CHECKS'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
+                <Border Style="{StaticResource Card}" Padding="20,6">
+                    <StackPanel>
+                        <StackPanel Margin="0,12">
+                            <TextBlock Text="{l:T 'Check for driver updates automatically'}" FontWeight="SemiBold" FontSize="14" />
+                            <TextBlock Text="{Binding AutoScanHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,10,0,0">
+                                <RadioButton Style="{StaticResource Chip}" GroupName="AutoScan" Tag="&#xE711;" Content="{l:T 'Off'}" IsChecked="{Binding AutoScanOff}" Margin="0,0,8,6" />
+                                <RadioButton Style="{StaticResource Chip}" GroupName="AutoScan" Tag="&#xE787;" Content="{l:T 'Every day'}" IsChecked="{Binding AutoScanDaily}" Margin="0,0,8,6" />
+                                <RadioButton Style="{StaticResource Chip}" GroupName="AutoScan" Tag="&#xE8BF;" Content="{l:T 'Every week'}" IsChecked="{Binding AutoScanWeekly}" Margin="0,0,8,6" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <Rectangle Height="1" Fill="{StaticResource LineBrush}" />
+                        <Grid Margin="0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{l:T 'Keep Satellite in the notification area'}" FontWeight="SemiBold" FontSize="14" />
+                                <TextBlock Text="{l:T 'Closing the window leaves Satellite running next to the clock. Right-click its icon to quit. Always on while automatic checks are on.'}"
+                                           Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding KeepInTray}" IsEnabled="{Binding CanChangeKeepInTray}"
+                                      VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="{l:T 'IGNORED UPDATES'}" FontWeight="Black" FontSize="13" Foreground="{StaticResource BlueBrush}" Margin="2,24,0,8" />
                 <Border Style="{StaticResource Card}" Padding="20,14">
                     <StackPanel>

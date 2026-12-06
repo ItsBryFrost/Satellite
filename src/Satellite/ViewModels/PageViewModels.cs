@@ -510,6 +510,39 @@ public sealed class SettingsViewModel : ObservableObject
             : "Installs NVIDIA's full package. On customized Windows, NVIDIA's installer opens instead.",
     });
 
+    // ----- automatic checks and the notification area
+    /// <summary>Raised when automatic checks or Keep in the notification area change (the tray icon and startup entry follow).</summary>
+    public event Action? BackgroundChanged;
+
+    private void SetAutoScan(string mode)
+    {
+        if (_s.AutoScan == mode) return;
+        _s.AutoScan = mode;
+        _s.Save();
+        OnPropertyChanged(nameof(AutoScanOff));
+        OnPropertyChanged(nameof(AutoScanDaily));
+        OnPropertyChanged(nameof(AutoScanWeekly));
+        OnPropertyChanged(nameof(AutoScanHint));
+        OnPropertyChanged(nameof(KeepInTray));
+        OnPropertyChanged(nameof(CanChangeKeepInTray));
+        BackgroundChanged?.Invoke();
+    }
+    public bool AutoScanOff { get => Background.Interval(_s.AutoScan) is null; set { if (value) SetAutoScan("off"); } }
+    public bool AutoScanDaily { get => _s.AutoScan == "daily"; set { if (value) SetAutoScan("daily"); } }
+    public bool AutoScanWeekly { get => _s.AutoScan == "weekly"; set { if (value) SetAutoScan("weekly"); } }
+
+    public string AutoScanHint => Loc.T(Background.Interval(_s.AutoScan) is null
+        ? "Satellite only checks when you click Scan."
+        : "Satellite starts with Windows in the notification area, checks on schedule and tells you what it finds. It never installs anything by itself.");
+
+    /// <summary>Always on while automatic checks are on: they need Satellite running.</summary>
+    public bool KeepInTray
+    {
+        get => _s.RunsInBackground;
+        set { _s.KeepInTray = value; _s.Save(); OnPropertyChanged(); BackgroundChanged?.Invoke(); }
+    }
+    public bool CanChangeKeepInTray => Background.Interval(_s.AutoScan) is null;
+
     public bool ShowUpToDateDevices
     {
         get => _s.ShowUpToDateDevices;

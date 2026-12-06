@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Satellite.Services;
 
@@ -17,6 +18,18 @@ public sealed class AppSettings
     public string NvidiaInstall { get; set; } = "auto";
     /// <summary>Updates the user chose to hide: one version of a driver, or every update for a device.</summary>
     public List<IgnoredUpdate> Ignored { get; set; } = new();
+
+    /// <summary>Automatic checks: "off", "daily" or "weekly". When on, Satellite starts with Windows in the notification area.</summary>
+    public string AutoScan { get; set; } = "off";
+    /// <summary>Closing the window keeps Satellite in the notification area (always true while automatic checks are on).</summary>
+    public bool KeepInTray { get; set; }
+    /// <summary>The updates the last notification was about, so the same ones aren't announced again.</summary>
+    public string? LastNotified { get; set; }
+    /// <summary>The "still running in the notification area" tip was shown once.</summary>
+    public bool TrayHintShown { get; set; }
+
+    [JsonIgnore]
+    public bool RunsInBackground => AutoScan is "daily" or "weekly" || KeepInTray;
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Satellite", "settings.json");

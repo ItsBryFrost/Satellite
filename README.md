@@ -18,6 +18,7 @@
 - **Signature check.** NVIDIA and AMD installers must be signed by that company before they run, and the new version is verified after install.
 - **Update or Update All.** Install a single driver or all of them at once.
 - **Ignore list.** The menu next to Update hides a driver you don't want: **Skip this version** (a newer one still shows up) or **Always ignore this device**. To block a device before any update shows up (your graphics card, say), click the lock on its row in Up to date or in Tools > Install another version. Undo it in Settings > Ignored updates. This only stops Satellite; Windows Update keeps its own settings.
+- **Automatic checks.** In Settings, pick **Every day** or **Every week**. Satellite then starts with Windows in the notification area, scans on schedule and shows a notification when it finds updates. It never installs anything by itself. **Keep Satellite in the notification area** keeps it running when you close the window, without automatic checks.
 - **Safety first:**
   - creates a **System Restore point** before updating
   - **backs up** the current driver (`pnputil /export-driver`) before replacing it
@@ -87,6 +88,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 | AMD | AMD's installer manifest (`drivers.amd.com/.../version.json`) for Radeon; the AMD support page for Chipset Software |
 | Intel | Microsoft Update Catalog. Intel's download site refuses automated clients, so Satellite doesn't scrape it. Intel GPUs are searched by device and subsystem ID, so PC-maker builds (Dell, Lenovo…) only go to that maker's PCs |
 | Identical devices | Devices with the same name and driver share one row (×N). A row with an update only groups the same hardware ID, so one install covers every device in it; the driver report still lists each device |
+| Automatic checks | A per-user start-up entry (`HKCU\...\Run`, no admin, no scheduled task) starts Satellite with `--tray`. Every 15 minutes it checks whether a scan is due, runs it only while the window is closed or minimized, and announces each new set of updates once. Turning checks off removes the entry |
 | Install | Windows Update Agent download + install; catalog `.cab` files are signature-checked and installed with `pnputil /add-driver /install`; vendor installers are downloaded, signature-checked, then run |
 
 ## Roadmap
@@ -103,6 +105,8 @@ Done:
 - [x] Ignore list, driver rollback and install any driver version (0.3.3)
 - [x] Intel graphics and chipset, through the Microsoft Update Catalog (0.3.4)
 - [x] Group identical devices into one row (32 "AMD Processor" rows become one)
+- [x] Block a device ahead of time (0.3.6)
+- [x] Automatic checks and notification-area icon
 
 Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2:
 
@@ -117,7 +121,6 @@ Respecting customized Windows (XOS, AtlasOS, ReviOS, "Lite" ISOs), done in 0.3.2
 
 Later:
 
-- [ ] Scheduled scans and tray icon
 - [ ] Offline scan
 
 ## License

@@ -31,7 +31,7 @@ public static class SystemSafety
         var exe = Environment.ProcessPath!;
         try
         {
-            Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true, Verb = "runas" });
+            Process.Start(new ProcessStartInfo(exe, (args + " --relaunch").Trim()) { UseShellExecute = true, Verb = "runas" });
             Application.Current.Shutdown();
         }
         catch (System.ComponentModel.Win32Exception)

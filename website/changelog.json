@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.7",
+    "date": "2026-12-05",
+    "changes": [
+      {
+        "title": {
+          "en": "Automatic checks and tray icon",
+          "pt": "Verificações automáticas e ícone na bandeja",
+          "es": "Comprobaciones automáticas e icono en la bandeja"
+        },
+        "text": {
+          "en": "In Settings > Automatic checks, pick Every day or Every week. Satellite then starts with Windows in the notification area, scans on schedule and shows a notification when it finds updates. It never installs anything by itself. You can also keep Satellite in the notification area when you close the window.",
+          "pt": "Em Configurações > Verificações automáticas, escolha Todo dia ou Toda semana. O Satellite passa a iniciar com o Windows na área de notificação, verifica no horário e mostra uma notificação quando encontra atualizações. Ele nunca instala nada sozinho. Você também pode manter o Satellite na área de notificação ao fechar a janela.",
+          "es": "En Configuración > Comprobaciones automáticas, elige Cada día o Cada semana. Satellite se inicia con Windows en el área de notificación, busca según lo programado y muestra una notificación cuando encuentra actualizaciones. Nunca instala nada por sí solo. También puedes mantener Satellite en el área de notificación al cerrar la ventana."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.6",
     "date": "2026-12-05",
     "changes": [

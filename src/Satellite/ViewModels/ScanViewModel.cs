@@ -335,6 +335,8 @@ public sealed class ScanViewModel : ObservableObject
     private int _lastTotal;
 
     public int OutdatedCount => Outdated.Count;
+    /// <summary>A scan or an install is running (automatic checks wait).</summary>
+    public bool IsBusy => State == ScanState.Scanning || _busyUpdating;
     // Devices, not rows: a row of 32 identical processors counts 32.
     public int UpToDateCount => UpToDate.Sum(d => d.Count);
     public int MissingCount => Missing.Sum(d => d.Count);

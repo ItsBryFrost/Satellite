@@ -1,13 +1,30 @@
 using System.Windows;
+using Satellite.Infrastructure;
+using Satellite.Services;
 using Satellite.ViewModels;
 
 namespace Satellite;
 
 public partial class App : Application
 {
+    private const string InstanceName = @"Local\Satellite.ItsBryFrost";
+    private static Mutex? _instance;
+    private static EventWaitHandle? _showSignal;
+    private TrayHost? _tray;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // One Satellite at a time: opening it again brings up the one already running (often in the notification area).
+        // Test runs don't take part; a restart (update, run as admin) waits for the old copy to exit.
+        var testRun = e.Args.Any(a => a is "--screenshot" or "--report" or "--versions");
+        var relaunch = e.Args.Any(a => a is "--updated" or "--install-update" or "--relaunch");
+        if (!testRun && !ClaimInstance(relaunch))
+        {
+            Shutdown();
+            return;
+        }
 
         DispatcherUnhandledException += (_, args) =>
         {
@@ -36,8 +53,15 @@ public partial class App : Application
         var vm = new MainViewModel(autoScan || demo, demo, fakeUpdate, justUpdated, autoInstall, lang);
         var window = new MainWindow(vm, page);
         window.Activated += (_, _) => vm.AppUpdate.OnActivated();
-        window.Show();
+        // Started with Windows for automatic checks: stay in the notification area until the user opens it.
+        var hidden = e.Args.Contains(Background.TrayArg) && vm.Settings.RunsInBackground && !testRun;
+        if (!hidden) window.Show();
         vm.AppUpdate.Start();
+        if (!testRun)
+        {
+            _tray = new TrayHost(window, vm);
+            vm.SettingsPage.BackgroundChanged += _tray.Refresh;
+        }
 
         // --screenshot <file.png> : render the window to an image once it's idle, then exit (used for docs).
         // --report <file.txt>     : write the scan results as text once it's idle, then exit (for testing).
@@ -50,6 +74,43 @@ public partial class App : Application
         // --versions "<device name>" <file.txt> : write every version each source finds for that device, then exit (for testing).
         var vi = Array.IndexOf(e.Args, "--versions");
         if (vi >= 0 && e.Args.Length > vi + 2) _ = VersionsDumpAsync(e.Args[vi + 1], e.Args[vi + 2]);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        base.OnExit(e);
+    }
+
+    /// <summary>True when this is the only Satellite running (or the running one can't be reached); false after asking it to show.</summary>
+    private bool ClaimInstance(bool relaunch)
+    {
+        try
+        {
+            _instance = new Mutex(true, InstanceName, out var first);
+            if (!first && relaunch)
+            {
+                try { first = _instance.WaitOne(TimeSpan.FromSeconds(20)); }
+                catch (AbandonedMutexException) { first = true; }
+            }
+            if (!first)
+            {
+                try
+                {
+                    using var ev = EventWaitHandle.OpenExisting(InstanceName + ".Show");
+                    ev.Set();
+                    return false;
+                }
+                catch { return true; } // e.g. the other one runs as administrator: open this one anyway
+            }
+            _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show");
+            new Thread(() =>
+            {
+                while (_showSignal.WaitOne()) Dispatcher.BeginInvoke(() => _tray?.ShowWindow());
+            }) { IsBackground = true, Name = "Satellite show signal" }.Start();
+            return true;
+        }
+        catch { return true; }
     }
 
     private static async Task VersionsDumpAsync(string name, string file)
