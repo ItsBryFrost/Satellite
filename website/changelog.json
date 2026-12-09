@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.12",
+    "date": "2026-12-09",
+    "changes": [
+      {
+        "title": {
+          "en": "New home on GitHub",
+          "pt": "Novo endereço no GitHub",
+          "es": "Nueva dirección en GitHub"
+        },
+        "text": {
+          "en": "Satellite now lives at github.com/ogabrielkrl/Satellite, and its website at ogabrielkrl.github.io/Satellite. Updates, What's new and Report a problem use the new address from now on.",
+          "pt": "O Satellite agora fica em github.com/ogabrielkrl/Satellite, e o site em ogabrielkrl.github.io/Satellite. As atualizações, as Novidades e o Relatar um problema usam o novo endereço daqui em diante.",
+          "es": "Satellite ahora está en github.com/ogabrielkrl/Satellite, y su web en ogabrielkrl.github.io/Satellite. Las actualizaciones, las Novedades y Reportar un problema usan la nueva dirección a partir de ahora."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.3.11",
     "date": "2026-12-06",
     "changes": [

@@ -14,7 +14,7 @@
     <Product>Satellite Driver Updater</Product>
     <Description>Free and open-source driver updater for Windows.</Description>
     <Copyright>Licensed under GPL-3.0</Copyright>
-    <Version>0.3.11</Version>
+    <Version>0.3.12</Version>
     <ApplicationIcon>Assets\Satellite.ico</ApplicationIcon>
     <!-- Keep the builder's own folders (and user name) out of the released exe. -->
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/Satellite</PathMap>
