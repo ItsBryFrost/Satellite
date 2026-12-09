@@ -44,14 +44,14 @@
 
 ## Download
 
-Get the latest `Satellite.exe` from the [website](https://itsbryfrost.github.io/Satellite/) or the [Releases](../../releases) page. It needs Windows 10 or 11 (64-bit).
+Get the latest `Satellite.exe` from the [website](https://ogabrielkrl.github.io/Satellite/) or the [Releases](../../releases) page. It needs Windows 10 or 11 (64-bit).
 
 ## Build from source
 
 Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
 
 ```powershell
-git clone https://github.com/ItsBryFrost/Satellite.git
+git clone https://github.com/ogabrielkrl/Satellite.git
 cd Satellite/src/Satellite
 dotnet run
 ```

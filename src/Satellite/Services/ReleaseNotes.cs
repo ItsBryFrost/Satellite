@@ -15,7 +15,7 @@ public sealed record ReleaseChange(Dictionary<string, string> Title, Dictionary<
 /// </summary>
 public static class ReleaseNotes
 {
-    private const string Url = "https://itsbryfrost.github.io/Satellite/changelog.json";
+    private const string Url = "https://ogabrielkrl.github.io/Satellite/changelog.json";
 
     public static async Task<List<ReleaseNote>> ForUpdateAsync(HttpClient http, string current, string target, string? githubText)
     {

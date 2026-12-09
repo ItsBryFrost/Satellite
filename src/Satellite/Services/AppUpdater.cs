@@ -18,7 +18,7 @@ public sealed record AppRelease(string Version, string DownloadUrl, long Size, s
 /// </summary>
 public static class AppUpdater
 {
-    public const string Repo = "ItsBryFrost/Satellite";
+    public const string Repo = "ogabrielkrl/Satellite";
 
     private static readonly HttpClient Http = CreateClient();
 

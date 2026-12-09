@@ -802,7 +802,7 @@ public sealed class AboutViewModel : ObservableObject
 {
     public AboutViewModel() => Loc.Changed += () => OnPropertyChanged(nameof(Version));
 
-    public const string RepoUrl = "https://github.com/ItsBryFrost/Satellite";
+    public const string RepoUrl = "https://github.com/ogabrielkrl/Satellite";
 
     public string Version => Loc.T("Version {0}", AppUpdater.CurrentVersion);
     public ICommand OpenRepoCommand { get; } = new RelayCommand(_ => SystemSafety.Open(RepoUrl));
